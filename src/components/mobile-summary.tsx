@@ -11,15 +11,15 @@ export function MobileSummary({ result, onShow }: { result: BacResult; onShow: (
   if (result.bac === null || result.tier === null || result.ingestedMl === 0) return null
   const tier = TIERS[result.tier]
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 p-3 lg:hidden animate-in slide-in-from-bottom-4 fade-in">
+    <div className="fixed inset-x-0 bottom-0 z-40 px-[max(0.75rem,env(safe-area-inset-left))] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden animate-in slide-in-from-bottom-4 fade-in">
       <button
         type="button"
         onClick={onShow}
-        className="flex w-full items-center gap-3 rounded-2xl border border-border bg-popover/90 px-4 py-3 text-left shadow-2xl backdrop-blur-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="mx-auto flex min-h-14 w-full max-w-xl touch-manipulation items-center gap-3 rounded-2xl border border-border bg-popover/90 px-4 py-3 text-left shadow-2xl backdrop-blur-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <span className="size-2.5 shrink-0 rounded-full" style={{ background: tier.color }} aria-hidden="true" />
-        <span className="font-display text-xl font-bold tabular">{result.bac.toFixed(3)}%</span>
-        <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+        <span className="font-display text-2xl font-bold tabular">{result.bac.toFixed(3)}%</span>
+        <span className="min-w-0 flex-1 truncate text-muted-foreground">
           {result.minutesToLimit! > 0 ? (
             <>
               Drive in <strong className="text-foreground">{formatDuration(result.minutesToLimit!)}</strong>

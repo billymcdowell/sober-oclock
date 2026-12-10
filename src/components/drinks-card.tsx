@@ -2,7 +2,6 @@ import { useState } from "react"
 import { Beer, CupSoda, FlaskConical, Martini, Plus, Wine, X } from "lucide-react"
 
 import { NumberField, Stepper } from "@/components/field"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -20,7 +19,6 @@ import {
   type LoggedDrink,
   type VolumeUnitId,
 } from "@/lib/drinks"
-import { cn } from "@/lib/utils"
 
 export type NewDrink = Omit<LoggedDrink, "id" | "addedAt">
 
@@ -34,6 +32,8 @@ export function DrinkIcon({ typeId, className }: { typeId: LoggedDrink["typeId"]
 function standardDrinks(qty: number, volumeMl: number, abv: number) {
   return Math.round((calcIngestedMl(qty, volumeMl, abv) / STANDARD_DRINK_ML) * 100 + Number.EPSILON) / 100
 }
+
+const drinkLabel = (drink: LoggedDrink) => (drink.typeId === "custom" ? drink.name : drink.vessel)
 
 export function DrinksCard({
   drinks,
@@ -52,22 +52,22 @@ export function DrinksCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 font-display text-lg">
+        <CardTitle className="flex items-center gap-2 font-display text-xl">
           <Beer className="size-5 text-primary" aria-hidden="true" />
           What you've had
         </CardTitle>
         <CardDescription>Pick from the menu, or pour your own if it's not there.</CardDescription>
       </CardHeader>
-      <CardContent className="grid grid-cols-[minmax(0,1fr)] gap-5">
-        <Tabs value={tab} onValueChange={setTab} className="min-w-0">
-          <TabsList className="h-10! w-full">
-            <TabsTrigger value="menu">Standard drinks</TabsTrigger>
+      <CardContent className="grid grid-cols-[minmax(0,1fr)] gap-6">
+        <Tabs value={tab} onValueChange={setTab} className="min-w-0 gap-4">
+          <TabsList className="w-full">
+            <TabsTrigger value="menu">Standard</TabsTrigger>
             <TabsTrigger value="custom">Pour your own</TabsTrigger>
           </TabsList>
-          <TabsContent value="menu" className="mt-3">
+          <TabsContent value="menu">
             <MenuForm onAdd={onAdd} />
           </TabsContent>
-          <TabsContent value="custom" className="mt-3">
+          <TabsContent value="custom">
             <CustomForm onAdd={onAdd} />
           </TabsContent>
         </Tabs>
@@ -97,7 +97,7 @@ function MenuForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
 
   return (
     <form
-      className="grid gap-4"
+      className="grid grid-cols-[minmax(0,1fr)] gap-4"
       onSubmit={(event) => {
         event.preventDefault()
         onAdd({
@@ -118,13 +118,13 @@ function MenuForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
         value={typeId}
         onValueChange={(id) => id && chooseType(id as DrinkTypeId)}
         aria-label="Drink type"
-        className="grid w-full grid-cols-4"
+        className="grid w-full grid-cols-2 min-[360px]:grid-cols-4"
       >
         {DRINK_TYPES.map((t) => (
           <ToggleGroupItem
             key={t.id}
             value={t.id}
-            className="h-auto! flex-col gap-1.5 rounded-xl! py-3 text-xs transition-all data-[state=on]:border-primary/60 data-[state=on]:bg-primary/12 data-[state=on]:text-primary [&_svg]:size-6!"
+            className="h-auto! min-h-18 flex-col gap-1.5 rounded-xl! px-1 py-2.5 transition-all data-[state=on]:border-primary/60 data-[state=on]:bg-primary/12 data-[state=on]:text-primary [&_svg]:size-6!"
           >
             <DrinkIcon typeId={t.id} />
             {t.name}
@@ -132,11 +132,11 @@ function MenuForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
         ))}
       </ToggleGroup>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
-        <div className="grid gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-3">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
           <Label htmlFor="strength">Strength</Label>
           <Select value={strength.id} onValueChange={setStrengthId}>
-            <SelectTrigger id="strength" className="h-11! w-full text-base">
+            <SelectTrigger id="strength" className="h-12! w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -148,10 +148,10 @@ function MenuForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
             </SelectContent>
           </Select>
         </div>
-        <div className="grid gap-2">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
           <Label htmlFor="vessel">Drank from</Label>
           <Select value={vessel.id} onValueChange={setVesselId}>
-            <SelectTrigger id="vessel" className="h-11! w-full text-base">
+            <SelectTrigger id="vessel" className="h-12! w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -188,7 +188,7 @@ function CustomForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
 
   return (
     <form
-      className="grid gap-4"
+      className="grid grid-cols-[minmax(0,1fr)] gap-4"
       noValidate
       onSubmit={(event) => {
         event.preventDefault()
@@ -209,13 +209,14 @@ function CustomForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
           id="custom-name"
           value={name}
           maxLength={40}
+          enterKeyHint="next"
           onChange={(event) => setName(event.target.value)}
           placeholder="Nan's sherry, jungle juice…"
-          className="h-11 text-base"
+          className="h-12"
         />
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-4">
-        <div className="grid min-w-0 content-start gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:gap-3">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2">
           <NumberField
             id="custom-abv"
             label="Alcohol"
@@ -230,12 +231,12 @@ function CustomForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
             aria-describedby={tried && !abvOk ? "custom-abv-error" : undefined}
           />
           {tried && !abvOk ? (
-            <p id="custom-abv-error" className="text-xs text-destructive">
+            <p id="custom-abv-error" className="text-destructive">
               Enter a strength from 0 to 100%.
             </p>
           ) : null}
         </div>
-        <div className="grid min-w-0 content-start gap-2">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2">
           <Label htmlFor="custom-volume">Size of one</Label>
           <div className="flex gap-2">
             <NumberField
@@ -250,7 +251,7 @@ function CustomForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
               aria-describedby={tried && !volOk ? "custom-volume-error" : undefined}
             />
             <Select value={unit} onValueChange={(u) => setUnit(u as VolumeUnitId)}>
-              <SelectTrigger aria-label="Volume unit" className="h-11! w-[5.5rem] shrink-0">
+              <SelectTrigger aria-label="Volume unit" className="h-12! w-32 shrink-0">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -263,11 +264,11 @@ function CustomForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
             </Select>
           </div>
           {tried && !volOk ? (
-            <p id="custom-volume-error" className="text-xs text-destructive">
+            <p id="custom-volume-error" className="text-destructive">
               Enter how much was in one drink.
             </p>
           ) : unit !== "ml" && volOk ? (
-            <p className="text-xs text-muted-foreground tabular">= {formatNumber(volumeMl)} mL</p>
+            <p className="text-muted-foreground tabular">= {formatNumber(volumeMl)} mL</p>
           ) : null}
         </div>
       </div>
@@ -278,15 +279,21 @@ function CustomForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
 
 function AddRow({ qty, onQty, std }: { qty: number; onQty: (qty: number) => void; std: number }) {
   return (
-    <div className="flex items-center gap-3">
-      <Stepper value={qty} onChange={onQty} label="How many" />
-      <Button type="submit" size="lg" className="h-11 flex-1 text-base font-semibold shadow-[0_0_24px_-6px_var(--primary)]">
-        <Plus className="size-5" aria-hidden="true" />
-        Add {qty > 1 ? `${qty} drinks` : "drink"}
-        {std > 0 ? (
-          <span className="font-normal opacity-75 tabular">· {formatNumber(std)} std</span>
-        ) : null}
-      </Button>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+      <p className="text-muted-foreground tabular" aria-live="polite">
+        {std > 0 ? `${formatNumber(std)} standard ${std === 1 ? "drink" : "drinks"}` : "Fill in the strength and size"}
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Stepper value={qty} onChange={onQty} label="How many" />
+        <Button
+          type="submit"
+          size="lg"
+          className="h-12 min-w-40 flex-1 text-lg font-semibold shadow-[0_0_24px_-6px_var(--primary)]"
+        >
+          <Plus aria-hidden="true" />
+          Add {qty > 1 ? `${qty} drinks` : "drink"}
+        </Button>
+      </div>
     </div>
   )
 }
@@ -310,17 +317,20 @@ function DrinkList({
           🫗
         </span>
         <p className="font-medium">Nothing on the tab yet</p>
-        <p className="text-sm text-muted-foreground">Your liver is bored. Add a drink above.</p>
+        <p className="text-muted-foreground">Your liver is bored. Add a drink above.</p>
       </div>
     )
   }
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
-      <div className="flex items-baseline justify-between">
-        <h3 className="text-sm font-medium">
-          The tab <span className="text-muted-foreground tabular">· {totalQty} {totalQty === 1 ? "drink" : "drinks"}</span>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-medium">
+          The tab{" "}
+          <span className="text-muted-foreground tabular">
+            · {totalQty} {totalQty === 1 ? "drink" : "drinks"}
+          </span>
         </h3>
-        <Button variant="ghost" size="sm" onClick={onClear} className="text-muted-foreground">
+        <Button variant="ghost" size="sm" onClick={onClear} className="-mr-3 text-muted-foreground">
           Clear all
         </Button>
       </div>
@@ -328,28 +338,40 @@ function DrinkList({
         {drinks.map((drink) => (
           <li
             key={drink.id}
-            className="flex items-center gap-3 rounded-xl border border-border bg-background/40 py-2 pr-2 pl-3 animate-in fade-in slide-in-from-top-1"
+            className="flex items-center gap-3 rounded-xl border border-border bg-background/40 py-2 pr-1 pl-3.5 animate-in fade-in slide-in-from-top-1"
           >
-            <DrinkIcon typeId={drink.typeId} className="size-5 shrink-0 text-primary" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">
-                <span className="tabular">{drink.qty} ×</span>{" "}
-                {drink.typeId === "custom" ? drink.name : drink.vessel}
+            <DrinkIcon typeId={drink.typeId} className="hidden size-6 shrink-0 text-primary min-[360px]:block" />
+            <div className="min-w-0 flex-1 py-1">
+              <p className="font-medium text-pretty">
+                <span className="tabular">{drink.qty} ×</span> {drinkLabel(drink)}
               </p>
-              <p className="truncate text-xs text-muted-foreground tabular">
-                {formatNumber(drink.volumeMl)} mL
-                {drink.typeId === "custom" ? "" : ` · ${drink.name}`}
+              <p className="text-muted-foreground tabular text-pretty">
+                {/* A no-break space before each dot, so a wrapped line never starts with one. */}
+                {[
+                  `${formatNumber(drink.volumeMl)} mL`,
+                  ...(drink.typeId === "custom" ? [] : [drink.name]),
+                  `${formatNumber(standardDrinks(drink.qty, drink.volumeMl, drink.abv))} std`,
+                ].join(" · ")}
               </p>
             </div>
-            <Badge variant="secondary" className={cn("shrink-0 tabular")}>
-              {formatNumber(standardDrinks(drink.qty, drink.volumeMl, drink.abv))} std
-            </Badge>
-            <Button variant="ghost" size="icon" onClick={() => onBump(drink.id)} aria-label={`One more ${drink.typeId === "custom" ? drink.name : drink.vessel}`}>
-              <Plus />
-            </Button>
-            <Button variant="ghost" size="icon" onClick={() => onRemove(drink.id)} aria-label={`Remove ${drink.qty} × ${drink.typeId === "custom" ? drink.name : drink.vessel}`}>
-              <X />
-            </Button>
+            <div className="flex shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => onBump(drink.id)}
+                aria-label={`One more ${drinkLabel(drink)}`}
+              >
+                <Plus />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => onRemove(drink.id)}
+                aria-label={`Remove ${drink.qty} × ${drinkLabel(drink)}`}
+              >
+                <X />
+              </Button>
+            </div>
           </li>
         ))}
       </ul>

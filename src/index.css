@@ -119,6 +119,23 @@
     }
   html {
     @apply font-sans;
+    /* Pinch zoom still works; double-tap zoom no longer delays or hijacks fast taps. */
+    touch-action: manipulation;
+    }
+  /* Controls draw their own pressed state, so drop the grey tap flash. */
+  button, a, label, summary, input, select, [role="button"], [role="tab"], [role="radio"], [role="switch"], [role="option"] {
+    -webkit-tap-highlight-color: transparent;
+    }
+  /* Lucide icons: 2px rendered stroke to match the medium and semibold labels
+     they sit beside, at any icon size. .icon-regular is for regular text. */
+  svg.lucide {
+    stroke-width: 2px;
+    }
+  svg.lucide * {
+    vector-effect: non-scaling-stroke;
+    }
+  svg.lucide.icon-regular {
+    stroke-width: 1.5px;
     }
 }
 @layer utilities {

@@ -24,59 +24,69 @@ export function TimeCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 font-display text-lg">
+        <CardTitle className="flex items-center gap-2 font-display text-xl">
           <Clock className="size-5 text-primary" aria-hidden="true" />
           How long you've been drinking
         </CardTitle>
         <CardDescription>Your body clears about 10 mL of alcohol an hour, so the clock matters.</CardDescription>
       </CardHeader>
-      <CardContent className="grid grid-cols-[minmax(0,1fr)] gap-5">
-        <Tabs value={session.timeMode} onValueChange={(timeMode) => onChange({ timeMode: timeMode as TimeMode })} className="min-w-0">
-          <TabsList className="h-10! w-full">
+      <CardContent className="grid grid-cols-[minmax(0,1fr)] gap-4">
+        <Tabs
+          value={session.timeMode}
+          onValueChange={(timeMode) => onChange({ timeMode: timeMode as TimeMode })}
+          className="min-w-0 gap-4"
+        >
+          <TabsList className="w-full">
             <TabsTrigger value="clock">By the clock</TabsTrigger>
-            <TabsTrigger value="duration">Hours and minutes</TabsTrigger>
+            <TabsTrigger value="duration">Time spent</TabsTrigger>
           </TabsList>
-          <TabsContent value="clock" className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="start-time">First drink at</Label>
-              <Input
-                id="start-time"
-                type="time"
-                value={session.startTime}
-                onChange={(event) => event.target.value && onChange({ startTime: event.target.value })}
-                className="h-11 text-base tabular"
-              />
-            </div>
-            <div className="grid gap-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="now-time">Time now</Label>
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Switch
-                    size="sm"
-                    checked={session.live}
-                    onCheckedChange={(live) => onChange({ live, nowTime: nowClock })}
-                    aria-label="Follow the real clock"
-                  />
-                  Live
-                </label>
+          <TabsContent value="clock" className="grid gap-4">
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+              <div className="grid min-w-0 gap-2">
+                <Label htmlFor="start-time">First drink</Label>
+                <Input
+                  id="start-time"
+                  type="time"
+                  value={session.startTime}
+                  onChange={(event) => event.target.value && onChange({ startTime: event.target.value })}
+                  className="h-12 tabular"
+                />
               </div>
-              <Input
-                id="now-time"
-                type="time"
-                value={nowClock}
-                disabled={session.live}
-                onChange={(event) => event.target.value && onChange({ nowTime: event.target.value })}
-                className="h-11 text-base tabular disabled:opacity-100"
-              />
+              <div className="grid min-w-0 gap-2">
+                <Label htmlFor="now-time">Time now</Label>
+                <Input
+                  id="now-time"
+                  type="time"
+                  value={nowClock}
+                  disabled={session.live}
+                  onChange={(event) => event.target.value && onChange({ nowTime: event.target.value })}
+                  className="h-12 tabular disabled:opacity-100"
+                />
+              </div>
             </div>
+            <label
+              htmlFor="live-clock"
+              className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-xl bg-muted/60 px-4 py-2.5"
+            >
+              <span className="min-w-0">
+                <span className="block font-medium">Live clock</span>
+                <span className="block text-muted-foreground">Keep "time now" on the real time</span>
+              </span>
+              <Switch
+                id="live-clock"
+                checked={session.live}
+                onCheckedChange={(live) => onChange({ live, nowTime: nowClock })}
+              />
+            </label>
           </TabsContent>
-          <TabsContent value="duration" className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
+          <TabsContent value="duration" className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
             <NumberField
               id="elapsed-hours"
               label="Hours"
               unit="hr"
               min={0}
               step={1}
+              inputMode="numeric"
               value={session.durationHours}
               onChange={(durationHours) => onChange({ durationHours })}
               placeholder="0"
@@ -88,16 +98,18 @@ export function TimeCard({
               min={0}
               max={59}
               step={5}
+              inputMode="numeric"
               value={session.durationMinutes}
               onChange={(durationMinutes) => onChange({ durationMinutes })}
               placeholder="0"
             />
           </TabsContent>
         </Tabs>
-        <p className="rounded-lg bg-muted/60 px-3 py-2.5 text-sm text-muted-foreground">
+        <p className="text-muted-foreground">
           {elapsedMinutes > 0 ? (
             <>
-              On the drink for <strong className="font-semibold text-foreground tabular">{formatDuration(elapsedMinutes)}</strong>
+              On the drink for{" "}
+              <strong className="font-semibold text-foreground tabular">{formatDuration(elapsedMinutes)}</strong>
               {session.timeMode === "clock" && session.live ? ", and counting." : "."}
             </>
           ) : (

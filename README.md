@@ -21,6 +21,8 @@ and good to drive. Built with React, Vite, Tailwind CSS and shadcn/ui.
   hours and minutes.
 - See your BAC, a countdown to 0.05% with the clock time you get there, when
   you're back to zero, and a chart of the night.
+- Built for phones first: every control is at least 44 px and no text is under
+  16 px, down to a 320 px screen.
 
 Estimates only. If you've been drinking and you're not sure, don't drive.
 

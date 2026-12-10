@@ -14,17 +14,17 @@ import { useNow } from "@/hooks/use-now"
 import { usePersistentState } from "@/hooks/use-persistent-state"
 import { alcoholMlInDrinks, bodyWaterFor, calculate, elapsedBetween, elapsedTimeHours } from "@/lib/bac"
 import type { LoggedDrink } from "@/lib/drinks"
-import {
-  DEFAULT_PROFILE,
-  newSession,
-  profileHeightCm,
-  profileWeightKg,
-  type Profile,
-  type Session,
-} from "@/lib/state"
+import { DEFAULT_PROFILE, newSession, profileHeightCm, profileWeightKg, type Profile, type Session } from "@/lib/state"
 import { formatClockAfter, minutesOfDay, parseClock, toClock } from "@/lib/time"
 
-const CHEERS = ["Cheers!", "Down the hatch.", "Noted. No judgement.", "Bottoms up.", "Logged. Pace yourself.", "Your liver has been informed."]
+const CHEERS = [
+  "Cheers!",
+  "Down the hatch.",
+  "Noted. No judgement.",
+  "Bottoms up.",
+  "Logged. Pace yourself.",
+  "Your liver has been informed.",
+]
 
 const newId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -115,7 +115,8 @@ export default function App() {
   const bumpDrink = (id: string) => {
     const drink = session.drinks.find((d) => d.id === id)
     setDrinks(session.drinks.map((d) => (d.id === id ? { ...d, qty: d.qty + 1 } : d)))
-    if (drink) toast.success(`One more ${drink.typeId === "custom" ? drink.name : drink.vessel}`, { description: "Steady on." })
+    if (drink)
+      toast.success(`One more ${drink.typeId === "custom" ? drink.name : drink.vessel}`, { description: "Steady on." })
   }
 
   const clearDrinks = () => {
@@ -131,16 +132,17 @@ export default function App() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-28 sm:px-6 lg:pb-12">
-      <header className="flex items-center justify-between gap-4 py-6 sm:py-8">
-        <div className="flex items-center gap-3">
-          <LogoMark className="size-11 drop-shadow-[0_0_14px_oklch(0.83_0.15_78/0.45)]" />
+    // Mobile first: one column up to 1024px, clear of notches and the home indicator.
+    <div className="mx-auto w-full max-w-xl pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(7rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] lg:max-w-6xl lg:pb-12">
+      <header className="flex items-center justify-between gap-3 pt-[max(1.25rem,env(safe-area-inset-top))] pb-5 sm:pt-8 sm:pb-8">
+        <div className="flex min-w-0 items-center gap-3">
+          <LogoMark className="size-11 shrink-0 drop-shadow-[0_0_14px_oklch(0.83_0.15_78/0.45)]" />
           <div>
             <h1 className="font-display text-2xl leading-none font-extrabold tracking-tight sm:text-3xl">
               <span className="neon motion-safe:animate-[flicker_6s_linear_infinite]">Sober</span>{" "}
               <span className="text-primary">O'Clock</span>
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">How long until you're good to drive?</p>
+            <p className="mt-1 text-muted-foreground">When can you drive?</p>
           </div>
         </div>
         <Button variant="outline" onClick={newNight} disabled={!session.drinks.length} aria-label="New night">
@@ -149,8 +151,8 @@ export default function App() {
         </Button>
       </header>
 
-      <main className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start">
-        <div className="grid gap-6">
+      <main className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start">
+        <div className="grid gap-5 sm:gap-6">
           <ProfileCard profile={profile} onChange={setProfile} />
           <TimeCard
             session={session}
@@ -163,9 +165,16 @@ export default function App() {
             nowClock={toClock(nowMinutes)}
             elapsedMinutes={elapsedMinutes}
           />
-          <DrinksCard drinks={session.drinks} onAdd={addDrink} onRemove={removeDrink} onBump={bumpDrink} onClear={clearDrinks} />
+          <DrinksCard
+            drinks={session.drinks}
+            onAdd={addDrink}
+            onRemove={removeDrink}
+            onBump={bumpDrink}
+            onClear={clearDrinks}
+          />
         </div>
-        <div id="results" className="scroll-mt-4 lg:sticky lg:top-6">
+        {/* Sticky beside the inputs only where the screen is tall enough to show all of it. */}
+        <div id="results" className="scroll-mt-4 lg:top-6 lg:[@media(min-height:68rem)]:sticky">
           <ResultsPanel
             result={result}
             hasDrinks={hasDrinks}
@@ -180,10 +189,10 @@ export default function App() {
 
       <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
         <HowItWorks />
-        <footer className="grid content-start gap-3 text-sm text-muted-foreground lg:pt-11">
+        <footer className="grid content-start gap-3 text-muted-foreground lg:pt-12">
           <p className="rounded-xl border border-border bg-card/60 p-4 text-pretty">
-            <strong className="text-foreground">An estimate, not a permission slip.</strong> Bodies vary, and this can be
-            wrong in either direction. If you've been drinking and you're not sure, don't drive.
+            <strong className="text-foreground">An estimate, not a permission slip.</strong> Bodies vary, and this can
+            be wrong in either direction. If you've been drinking and you're not sure, don't drive.
           </p>
           <p>Your details and drinks stay in this browser. Nothing is sent anywhere.</p>
         </footer>

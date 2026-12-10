@@ -42,14 +42,14 @@ export function NumberField({
           aria-invalid={invalid || undefined}
           onChange={(event) => onChange(event.target.value)}
           className={cn(
-            "h-11 tabular text-base [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
-            unit && "pr-12",
+            "h-12 tabular [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+            unit && "pr-14",
             inputClassName,
           )}
           {...props}
         />
         {unit ? (
-          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-base text-muted-foreground">
             {unit}
           </span>
         ) : null}
@@ -58,7 +58,7 @@ export function NumberField({
   )
 }
 
-/** − 2 + */
+/** − 2 + with 48px buttons. */
 export function Stepper({
   value,
   onChange,
@@ -73,26 +73,28 @@ export function Stepper({
   label: string
 }) {
   return (
-    <div role="group" aria-label={label} className="flex h-11 items-center rounded-lg border border-input bg-input/30">
+    <div
+      role="group"
+      aria-label={label}
+      className="flex h-12 shrink-0 items-center rounded-lg border border-input bg-input/30"
+    >
       <Button
         type="button"
         variant="ghost"
-        size="icon-lg"
-        className="h-full rounded-r-none"
+        className="h-full w-12 rounded-[calc(var(--radius-lg)-1px)] rounded-r-none px-0"
         aria-label={`Fewer (${label})`}
         disabled={value <= min}
         onClick={() => onChange(Math.max(min, value - 1))}
       >
         <Minus />
       </Button>
-      <output aria-live="polite" className="w-9 text-center font-display text-lg font-semibold tabular">
+      <output aria-live="polite" className="w-9 text-center font-display text-xl font-semibold tabular">
         {value}
       </output>
       <Button
         type="button"
         variant="ghost"
-        size="icon-lg"
-        className="h-full rounded-l-none"
+        className="h-full w-12 rounded-[calc(var(--radius-lg)-1px)] rounded-l-none px-0"
         aria-label={`More (${label})`}
         disabled={value >= max}
         onClick={() => onChange(Math.min(max, value + 1))}
