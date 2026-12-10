@@ -8,6 +8,6 @@ import { Toaster } from "@/components/ui/sonner"
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
-    <Toaster theme="dark" position="top-center" />
+    <Toaster theme="dark" position="bottom-right" mobileOffset={{ bottom: 88 }} />
   </StrictMode>,
 )

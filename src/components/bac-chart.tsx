@@ -148,7 +148,14 @@ export function BacChart({
               </g>
             ))}
             {xTicks.map((h) => (
-              <text key={h} x={x(h)} y={HEIGHT - 6} textAnchor="middle" fontSize="11" fill="var(--muted-foreground)">
+              <text
+                key={h}
+                x={x(h)}
+                y={HEIGHT - 6}
+                textAnchor={x(h) > width - M.right - 18 ? "end" : x(h) < M.left + 18 ? "start" : "middle"}
+                fontSize="11"
+                fill="var(--muted-foreground)"
+              >
                 {formatTick(startMinutesOfDay + h * 60)}
               </text>
             ))}
