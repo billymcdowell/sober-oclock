@@ -1,0 +1,135 @@
+/**
+ * The drink menu, copied from the original calculator's tables: the same four
+ * drink types, the same strengths and the same glass sizes.
+ */
+
+export type DrinkTypeId = "beer" | "wine" | "spirits" | "premix"
+
+export interface Strength {
+  id: string
+  name: string
+  abv: number
+}
+
+export interface Vessel {
+  id: string
+  name: string
+  volumeMl: number
+}
+
+export interface DrinkType {
+  id: DrinkTypeId
+  name: string
+  strengths: Strength[]
+  vessels: Vessel[]
+}
+
+export const DRINK_TYPES: DrinkType[] = [
+  {
+    id: "beer",
+    name: "Beer",
+    strengths: [
+      { id: "light", name: "Light", abv: 2.7 },
+      { id: "mid", name: "Mid-strength", abv: 3.5 },
+      { id: "heavy", name: "Heavy", abv: 4.8 },
+    ],
+    vessels: [
+      { id: "glass", name: "Glass", volumeMl: 200 },
+      { id: "pot", name: "Pot", volumeMl: 285 },
+      { id: "small-stubbie", name: "Small Stubbie", volumeMl: 250 },
+      { id: "stubbie-330", name: "Stubbie", volumeMl: 330 },
+      { id: "stubbie-375", name: "Stubbie", volumeMl: 375 },
+      { id: "can", name: "Can", volumeMl: 375 },
+      { id: "schooner", name: "Schooner", volumeMl: 425 },
+      { id: "pint", name: "British Pint Glass", volumeMl: 568 },
+    ],
+  },
+  {
+    id: "wine",
+    name: "Wine",
+    strengths: [
+      { id: "white", name: "White Wine", abv: 11.5 },
+      { id: "champagne", name: "Champagne", abv: 12.5 },
+      { id: "red", name: "Red Wine", abv: 13 },
+      { id: "port", name: "Port", abv: 17.5 },
+    ],
+    vessels: [
+      { id: "port-glass", name: "Port Glass", volumeMl: 60 },
+      { id: "small-glass", name: "Small Wine Glass", volumeMl: 100 },
+      { id: "glass", name: "Wine Glass", volumeMl: 150 },
+      { id: "large-glass", name: "Large Wine Glass", volumeMl: 190 },
+      { id: "mini-bottle", name: "Mini Bottle", volumeMl: 190 },
+      { id: "half-bottle", name: "Half Wine Bottle", volumeMl: 375 },
+      { id: "bottle", name: "Wine Bottle", volumeMl: 750 },
+    ],
+  },
+  {
+    id: "spirits",
+    name: "Spirits",
+    strengths: [
+      { id: "aperitif", name: "Aperitif", abv: 22 },
+      { id: "spirit", name: "Spirit", abv: 37 },
+      { id: "top-shelf", name: "Top Shelf Spirit", abv: 40 },
+      { id: "liqueur", name: "Liqueur", abv: 45 },
+      { id: "overproof", name: "Overproof Spirit", abv: 50 },
+    ],
+    vessels: [
+      { id: "half-nip", name: "Half Nip", volumeMl: 15 },
+      { id: "nip", name: "Full Nip", volumeMl: 30 },
+      { id: "double", name: "Double", volumeMl: 60 },
+    ],
+  },
+  {
+    id: "premix",
+    name: "Pre-mix",
+    strengths: [
+      { id: "regular", name: "Spirit + Mix", abv: 5 },
+      { id: "strong", name: "Spirit + Mix", abv: 8 },
+    ],
+    vessels: [
+      { id: "small-bottle", name: "Small Bottle", volumeMl: 275 },
+      { id: "bottle", name: "Bottle", volumeMl: 330 },
+      { id: "small-can", name: "Small Can", volumeMl: 300 },
+      { id: "can", name: "Can", volumeMl: 375 },
+    ],
+  },
+]
+
+export function drinkType(id: DrinkTypeId): DrinkType {
+  return DRINK_TYPES.find((type) => type.id === id) ?? DRINK_TYPES[0]
+}
+
+/**
+ * Units for a drink you enter yourself. The factors are the ones in the
+ * original's metric converter.
+ */
+export const VOLUME_UNITS = [
+  { id: "ml", label: "mL", ml: 1 },
+  { id: "uk-oz", label: "UK fl oz", ml: 28.413018174 },
+  { id: "us-oz", label: "US fl oz", ml: 29.573529563 },
+  { id: "uk-pint", label: "UK pint", ml: 568.26036348 },
+  { id: "us-pint", label: "US pint", ml: 473.176473 },
+] as const
+
+export type VolumeUnitId = (typeof VOLUME_UNITS)[number]["id"]
+
+export interface LoggedDrink {
+  id: string
+  typeId: DrinkTypeId | "custom"
+  /** What the drink is, such as "Heavy (4.8%)" or "Mystery punch (12%)". */
+  name: string
+  /** What it came in, such as "Schooner". */
+  vessel: string
+  qty: number
+  volumeMl: number
+  abv: number
+  addedAt: number
+}
+
+export function describeDrink(drink: LoggedDrink): string {
+  return `${drink.qty} × ${formatNumber(drink.volumeMl)} mL ${drink.vessel} of ${drink.name}`
+}
+
+export function formatNumber(value: number, maxDecimals = 2): string {
+  return value.toLocaleString(undefined, { maximumFractionDigits: maxDecimals })
+}

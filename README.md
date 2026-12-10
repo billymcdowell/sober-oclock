@@ -1,0 +1,76 @@
+# Sober O'Clock
+
+A blood alcohol calculator that tells you how long until you're under 0.05%
+and good to drive. Built with React, Vite, Tailwind CSS and shadcn/ui.
+
+![Sober O'Clock](docs/screenshot.png)
+
+[Watch the demo](docs/demo.mp4)
+
+- Your age, sex, height and weight are saved in the browser, so you enter them
+  once. Tonight's drinks and start time are saved too, so a refresh loses
+  nothing.
+- Add drinks from the standard menu (beer, wine, spirits and pre-mix, in the
+  usual glasses), or pour your own with any strength and size, in mL, fl oz or
+  pints.
+- Track by the clock, with "time now" following the real time, or type the
+  hours and minutes.
+- See your BAC, a countdown to 0.05% with the clock time you get there, when
+  you're back to zero, and a chart of the night.
+
+Estimates only. If you've been drinking and you're not sure, don't drive.
+
+## The calculation
+
+`src/lib/bac.ts` is a line-for-line port of the calculator at
+[rupissed.com](https://www.rupissed.com) (`blow.js?v=180116`): the same
+constants, the same drink menu, the same rounding and the same order of
+floating-point operations.
+
+1. Alcohol (mL) = number × glass (mL) × ABV% ÷ 100. A standard drink is
+   10 g ÷ 0.79 g/mL = 12.66 mL.
+2. Body water (L), from the Watson formula:
+   men `2.447 − 0.09516 × age + 0.1074 × cm + 0.3362 × kg`,
+   women `2.097 + 0.1069 × cm + 0.2466 × kg`.
+3. Alcohol left = alcohol − 10 mL (7.9 g) × hours since the first drink, never
+   below zero.
+4. BAC % = 100 × (alcohol left × 0.79) ÷ (body water ÷ 0.8157), rounded to
+   three decimals.
+5. Time to 0.05% = the alcohol above 0.05%, at 10 mL an hour, rounded up to the
+   minute.
+
+Quirks kept so the results match the original:
+
+- Age, height, weight and the elapsed hours and minutes go through `parseInt`,
+  so 80.9 kg counts as 80 kg.
+- Women get +2.097 L. Watson's published formula subtracts it.
+- The countdown uses the BAC after it's rounded.
+- The model counts every drink as drunk at the first drink, so BAC only falls.
+
+The status lines use the original's nine BAC bands with new words.
+
+## Checking it against the original
+
+`src/lib/bac.parity.test.ts` runs the engine against 4,000 cases captured from
+the live site and checks every displayed value: alcohol drunk, standard drinks,
+alcohol left, BAC, status band and time to 0.05%. To capture a fresh set:
+
+```bash
+CHROMIUM_PATH=/path/to/chrome npm run capture-reference
+```
+
+The script opens rupissed.com in headless Chromium, fills its form for each
+generated case, calls the page's own `rupCalculate()` and saves what it shows
+to `src/lib/__fixtures__/rupissed-reference.json`.
+
+## Develop
+
+```bash
+npm install
+npm run dev     # http://localhost:5173
+npm test        # unit and parity tests
+npm run build   # static site in dist/
+```
+
+Pushing to `main` runs the tests and deploys `dist/` to GitHub Pages
+(`.github/workflows/deploy.yml`).
