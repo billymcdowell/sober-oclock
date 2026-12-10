@@ -3,9 +3,13 @@
 A blood alcohol calculator that tells you how long until you're under 0.05%
 and good to drive. Built with React, Vite, Tailwind CSS and shadcn/ui.
 
-![Sober O'Clock](docs/screenshot.png)
+**Live:** https://billymcdowell.github.io/sober-oclock/
 
-[Watch the demo](docs/demo.mp4)
+![Sober O'Clock on a desktop](docs/screenshot.png)
+
+<img src="docs/screenshot-mobile.png" alt="Sober O'Clock results on a phone" width="300">
+
+[Watch the 100-second demo](docs/demo.mp4)
 
 - Your age, sex, height and weight are saved in the browser, so you enter them
   once. Tonight's drinks and start time are saved too, so a refresh loses

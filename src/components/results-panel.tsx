@@ -81,7 +81,7 @@ export function ResultsPanel({
           <PintGlass
             bac={showNumbers ? bac! : 0}
             tipsy={showNumbers && (tier === "sloppy" || tier === "blurry" || severe)}
-            className="mr-4"
+            className="h-36 sm:mr-4 sm:h-44"
           />
           <div className="grid gap-4">
             <div>
@@ -160,7 +160,7 @@ function DriveVerdict({
         <div className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">
           <CarFront className="size-4" aria-hidden="true" /> Under 0.05% in
         </div>
-        <div className="font-display text-3xl font-bold tracking-tight text-primary tabular neon">
+        <div className="font-display text-2xl font-bold tracking-tight text-primary tabular neon sm:text-3xl">
           {formatDuration(minutesToLimit!)}
         </div>
         <div className="text-sm text-muted-foreground">
