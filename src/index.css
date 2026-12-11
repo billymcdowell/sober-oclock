@@ -137,6 +137,19 @@
   svg.lucide.icon-regular {
     stroke-width: 1.5px;
     }
+  /* iOS Safari draws time inputs as native controls with their own minimum
+     width and a 24px gap after the value, which pushes them out of a narrow
+     column. Tapping one still opens the time wheel. */
+  input[type="time"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    }
+  input[type="time"]::-webkit-date-and-time-value {
+    margin: 0;
+    min-width: 0;
+    text-align: start;
+    }
 }
 @layer utilities {
   .neon {

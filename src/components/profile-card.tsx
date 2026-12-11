@@ -99,7 +99,7 @@ export function ProfileCard({ profile, onChange }: { profile: Profile; onChange:
           placeholder="30"
           invalid={isBad(profile.age)}
         />
-        <div className="grid min-w-0 gap-2">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
           <Label id="sex-label">Sex</Label>
           <ToggleGroup
             type="single"

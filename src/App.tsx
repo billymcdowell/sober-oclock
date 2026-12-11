@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { useNow } from "@/hooks/use-now"
 import { usePersistentState } from "@/hooks/use-persistent-state"
 import { alcoholMlInDrinks, bodyWaterFor, calculate, elapsedBetween, elapsedTimeHours } from "@/lib/bac"
-import type { LoggedDrink } from "@/lib/drinks"
+import { drinkTitle, type LoggedDrink } from "@/lib/drinks"
 import { DEFAULT_PROFILE, newSession, profileHeightCm, profileWeightKg, type Profile, type Session } from "@/lib/state"
 import { formatClockAfter, minutesOfDay, parseClock, toClock } from "@/lib/time"
 
@@ -96,7 +96,7 @@ export default function App() {
       drinks: [...session.drinks, logged],
       ...(startClock ? { startTime: toClock(nowMinutes) } : {}),
     })
-    toast.success(`${drink.qty} × ${drink.typeId === "custom" ? drink.name : drink.vessel} added`, {
+    toast.success(`${drink.qty} × ${drinkTitle(drink)} added`, {
       description: startClock
         ? `Clock started at ${formatClockAfter(nowMinutes, 0)}. ${CHEERS[0]}`
         : CHEERS[Math.floor(Math.random() * CHEERS.length)],
@@ -115,8 +115,7 @@ export default function App() {
   const bumpDrink = (id: string) => {
     const drink = session.drinks.find((d) => d.id === id)
     setDrinks(session.drinks.map((d) => (d.id === id ? { ...d, qty: d.qty + 1 } : d)))
-    if (drink)
-      toast.success(`One more ${drink.typeId === "custom" ? drink.name : drink.vessel}`, { description: "Steady on." })
+    if (drink) toast.success(`One more ${drinkTitle(drink)}`, { description: "Steady on." })
   }
 
   const clearDrinks = () => {

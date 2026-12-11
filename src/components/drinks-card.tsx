@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Beer, CupSoda, FlaskConical, Martini, Plus, Wine, X } from "lucide-react"
 
+import { BeerPicker } from "@/components/beer-picker"
 import { NumberField, Stepper } from "@/components/field"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -10,15 +11,27 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { calcIngestedMl, STANDARD_DRINK_ML } from "@/lib/bac"
+import { beerLabel, BRAND_PREFIX, UK_BEERS } from "@/lib/beers"
 import {
   DRINK_TYPES,
+  drinkTitle,
   drinkType,
   formatNumber,
   VOLUME_UNITS,
   type DrinkTypeId,
   type LoggedDrink,
+  type Strength,
   type VolumeUnitId,
 } from "@/lib/drinks"
+
+/** The strength for a select value: a generic strength, or a UK beer brand. */
+function strengthFor(strengths: Strength[], id: string): Strength {
+  if (id.startsWith(BRAND_PREFIX)) {
+    const beer = UK_BEERS.find((b) => BRAND_PREFIX + b.id === id)
+    if (beer) return { id, name: beerLabel(beer), abv: beer.abv }
+  }
+  return strengths.find((s) => s.id === id) ?? strengths[0]
+}
 
 export type NewDrink = Omit<LoggedDrink, "id" | "addedAt">
 
@@ -33,7 +46,7 @@ function standardDrinks(qty: number, volumeMl: number, abv: number) {
   return Math.round((calcIngestedMl(qty, volumeMl, abv) / STANDARD_DRINK_ML) * 100 + Number.EPSILON) / 100
 }
 
-const drinkLabel = (drink: LoggedDrink) => (drink.typeId === "custom" ? drink.name : drink.vessel)
+const drinkLabel = drinkTitle
 
 export function DrinksCard({
   drinks,
@@ -84,7 +97,7 @@ function MenuForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
   const [vesselId, setVesselId] = useState(type.vessels[0].id)
   const [qty, setQty] = useState(1)
 
-  const strength = type.strengths.find((s) => s.id === strengthId) ?? type.strengths[0]
+  const strength = strengthFor(type.strengths, strengthId)
   const vessel = type.vessels.find((v) => v.id === vesselId) ?? type.vessels[0]
   const std = standardDrinks(qty, vessel.volumeMl, strength.abv)
 
@@ -104,6 +117,7 @@ function MenuForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
           typeId,
           name: `${strength.name} (${strength.abv}%)`,
           vessel: vessel.name,
+          ...(strength.id.startsWith(BRAND_PREFIX) ? { brand: strength.name } : {}),
           qty,
           volumeMl: vessel.volumeMl,
           abv: strength.abv,
@@ -134,19 +148,23 @@ function MenuForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-3">
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
-          <Label htmlFor="strength">Strength</Label>
-          <Select value={strength.id} onValueChange={setStrengthId}>
-            <SelectTrigger id="strength" className="h-12! w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {type.strengths.map((s) => (
-                <SelectItem key={s.id} value={s.id}>
-                  {s.name} <span className="text-muted-foreground">{s.abv}%</span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Label htmlFor="strength">{typeId === "beer" ? "Which beer?" : "Strength"}</Label>
+          {typeId === "beer" ? (
+            <BeerPicker id="strength" value={strength.id} strengths={type.strengths} onChange={setStrengthId} />
+          ) : (
+            <Select value={strength.id} onValueChange={setStrengthId}>
+              <SelectTrigger id="strength" className="h-12! w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {type.strengths.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.name} <span className="text-muted-foreground">{s.abv}%</span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
           <Label htmlFor="vessel">Drank from</Label>
@@ -203,7 +221,7 @@ function CustomForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
         setTried(false)
       }}
     >
-      <div className="grid gap-2">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
         <Label htmlFor="custom-name">What is it?</Label>
         <Input
           id="custom-name"
@@ -349,7 +367,8 @@ function DrinkList({
                 {/* A no-break space before each dot, so a wrapped line never starts with one. */}
                 {[
                   `${formatNumber(drink.volumeMl)} mL`,
-                  ...(drink.typeId === "custom" ? [] : [drink.name]),
+                  // A brand is the title already, so say what it came in and its strength.
+                  ...(drink.brand ? [drink.vessel, `${drink.abv}%`] : drink.typeId === "custom" ? [] : [drink.name]),
                   `${formatNumber(standardDrinks(drink.qty, drink.volumeMl, drink.abv))} std`,
                 ].join(" · ")}
               </p>

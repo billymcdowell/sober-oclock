@@ -1,6 +1,7 @@
 /**
  * The drink menu, copied from the original calculator's tables: the same four
- * drink types, the same strengths and the same glass sizes.
+ * drink types, strengths and glass sizes. Beer also has the usual UK serves, and
+ * UK brands live in beers.ts.
  */
 
 export type DrinkTypeId = "beer" | "wine" | "spirits" | "premix"
@@ -33,15 +34,21 @@ export const DRINK_TYPES: DrinkType[] = [
       { id: "mid", name: "Mid-strength", abv: 3.5 },
       { id: "heavy", name: "Heavy", abv: 4.8 },
     ],
+    // The original's glasses, plus the usual UK serves, smallest first.
     vessels: [
       { id: "glass", name: "Glass", volumeMl: 200 },
-      { id: "pot", name: "Pot", volumeMl: 285 },
       { id: "small-stubbie", name: "Small Stubbie", volumeMl: 250 },
+      { id: "half-pint", name: "Half pint", volumeMl: 284 },
+      { id: "pot", name: "Pot", volumeMl: 285 },
       { id: "stubbie-330", name: "Stubbie", volumeMl: 330 },
       { id: "stubbie-375", name: "Stubbie", volumeMl: 375 },
       { id: "can", name: "Can", volumeMl: 375 },
+      { id: "two-thirds", name: "Two-thirds pint", volumeMl: 379 },
       { id: "schooner", name: "Schooner", volumeMl: 425 },
+      { id: "uk-can", name: "Can", volumeMl: 440 },
+      { id: "large-can", name: "Large can or bottle", volumeMl: 500 },
       { id: "pint", name: "British Pint Glass", volumeMl: 568 },
+      { id: "large-bottle", name: "Large bottle", volumeMl: 660 },
     ],
   },
   {
@@ -120,6 +127,8 @@ export interface LoggedDrink {
   name: string
   /** What it came in, such as "Schooner". */
   vessel: string
+  /** The UK beer picked, such as "Carling, on tap". Missing for generic strengths and older saves. */
+  brand?: string
   qty: number
   volumeMl: number
   abv: number
@@ -128,6 +137,12 @@ export interface LoggedDrink {
 
 export function describeDrink(drink: LoggedDrink): string {
   return `${drink.qty} × ${formatNumber(drink.volumeMl)} mL ${drink.vessel} of ${drink.name}`
+}
+
+/** What a logged drink is called in the list and in toasts. */
+export function drinkTitle(drink: Pick<LoggedDrink, "brand" | "typeId" | "name" | "vessel">): string {
+  if (drink.brand) return drink.brand
+  return drink.typeId === "custom" ? drink.name : drink.vessel
 }
 
 export function formatNumber(value: number, maxDecimals = 2): string {

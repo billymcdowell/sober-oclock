@@ -17,6 +17,10 @@ and good to drive. Built with React, Vite, Tailwind CSS and shadcn/ui.
 - Add drinks from the standard menu (beer, wine, spirits and pre-mix, in the
   usual glasses), or pour your own with any strength and size, in mL, fl oz or
   pints.
+- Pick from about 60 major UK beers at their UK strengths, with cask and can
+  listed separately where they differ. The list in `src/lib/beers.ts` was
+  checked in December 2026. Brewers keep cutting strengths to 3.4%, so it needs
+  rechecking now and then.
 - Track by the clock, with "time now" following the real time, or type the
   hours and minutes.
 - See your BAC, a countdown to 0.05% with the clock time you get there, when

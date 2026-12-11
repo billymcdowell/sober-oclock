@@ -42,7 +42,7 @@ export function TimeCard({
           </TabsList>
           <TabsContent value="clock" className="grid gap-4">
             <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
-              <div className="grid min-w-0 gap-2">
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
                 <Label htmlFor="start-time">First drink</Label>
                 <Input
                   id="start-time"
@@ -52,7 +52,7 @@ export function TimeCard({
                   className="h-12 tabular"
                 />
               </div>
-              <div className="grid min-w-0 gap-2">
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
                 <Label htmlFor="now-time">Time now</Label>
                 <Input
                   id="now-time"

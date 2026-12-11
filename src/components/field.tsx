@@ -30,7 +30,7 @@ export function NumberField({
   inputClassName?: string
 } & Omit<React.ComponentProps<"input">, "onChange" | "value" | "id">) {
   return (
-    <div className={cn("grid min-w-0 gap-2", className)}>
+    <div className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2", className)}>
       {label ? <Label htmlFor={id}>{label}</Label> : null}
       <div className="relative">
         <Input
