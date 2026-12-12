@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { usePersistentState } from "@/hooks/use-persistent-state"
 import { calcIngestedMl, STANDARD_DRINK_ML } from "@/lib/bac"
 import { beerLabel, BRAND_PREFIX, UK_BEERS } from "@/lib/beers"
 import {
@@ -90,23 +91,32 @@ export function DrinksCard({
   )
 }
 
+/** The last pick on the menu, saved so the usual pint is ready next time. */
+interface MenuPick {
+  typeId: DrinkTypeId
+  strengthId: string
+  vesselId: string
+}
+
+const firstPick = (id: DrinkTypeId): MenuPick => {
+  const type = drinkType(id)
+  return { typeId: type.id, strengthId: type.strengths[0].id, vesselId: type.vessels[0].id }
+}
+
 function MenuForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
-  const [typeId, setTypeId] = useState<DrinkTypeId>("beer")
-  const type = drinkType(typeId)
-  const [strengthId, setStrengthId] = useState(type.strengths[0].id)
-  const [vesselId, setVesselId] = useState(type.vessels[0].id)
+  const [saved, setPick] = usePersistentState<MenuPick>("sober-oclock:menu", () => firstPick("beer"))
+  const pick = typeof saved?.strengthId === "string" ? saved : firstPick("beer")
+  const type = drinkType(pick.typeId)
+  const typeId = type.id
   const [qty, setQty] = useState(1)
 
-  const strength = strengthFor(type.strengths, strengthId)
-  const vessel = type.vessels.find((v) => v.id === vesselId) ?? type.vessels[0]
+  const strength = strengthFor(type.strengths, pick.strengthId)
+  const vessel = type.vessels.find((v) => v.id === pick.vesselId) ?? type.vessels[0]
   const std = standardDrinks(qty, vessel.volumeMl, strength.abv)
 
-  const chooseType = (id: DrinkTypeId) => {
-    const next = drinkType(id)
-    setTypeId(id)
-    setStrengthId(next.strengths[0].id)
-    setVesselId(next.vessels[0].id)
-  }
+  const chooseType = (id: DrinkTypeId) => setPick(firstPick(id))
+  const setStrengthId = (strengthId: string) => setPick((p) => ({ ...p, strengthId }))
+  const setVesselId = (vesselId: string) => setPick((p) => ({ ...p, vesselId }))
 
   return (
     <form
