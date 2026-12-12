@@ -1,0 +1,14 @@
+{
+  "name": "Sober O'Clock",
+  "short_name": "Sober O'Clock",
+  "description": "Work out your blood alcohol and how long until you're under 0.05% and good to drive.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#16131f",
+  "theme_color": "#16131f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
