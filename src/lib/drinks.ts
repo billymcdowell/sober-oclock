@@ -4,6 +4,8 @@
  * UK brands live in beers.ts.
  */
 
+import { calcIngestedMl, STANDARD_DRINK_ML } from "./bac"
+
 export type DrinkTypeId = "beer" | "wine" | "spirits" | "premix"
 
 export interface Strength {
@@ -162,4 +164,19 @@ export function drinkTitle(drink: Pick<LoggedDrink, "brand" | "typeId" | "name" 
 
 export function formatNumber(value: number, maxDecimals = 2): string {
   return value.toLocaleString(undefined, { maximumFractionDigits: maxDecimals })
+}
+
+/** Standard drinks in `qty` of a drink, to two decimals. */
+export function standardDrinks(qty: number, volumeMl: number, abv: number) {
+  return Math.round((calcIngestedMl(qty, volumeMl, abv) / STANDARD_DRINK_ML) * 100 + Number.EPSILON) / 100
+}
+
+/** A logged drink's size, strength and standard drinks, as parts that each stay on one line. */
+export function drinkDetails(drink: LoggedDrink): string[] {
+  return [
+    `${formatNumber(drink.volumeMl)} mL`,
+    // A brand is the title already, so say what it came in and its strength.
+    ...(drink.brand ? [drink.vessel.toLowerCase(), `${drink.abv}%`] : drink.typeId === "custom" ? [] : [drink.name]),
+    `${formatNumber(standardDrinks(drink.qty, drink.volumeMl, drink.abv))} standard drinks`,
+  ]
 }

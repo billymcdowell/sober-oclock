@@ -1,93 +1,31 @@
-import { Fragment, useEffect, useRef, useState } from "react"
-import { Check, Pencil, UserRound } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { Check } from "lucide-react"
 
 import { NumberField } from "@/components/field"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { bodyWaterFor, type Sex } from "@/lib/bac"
-import { profileHeightCm, profileWeightKg, switchUnits, type Profile, type Units } from "@/lib/state"
+import type { Sex } from "@/lib/bac"
+import { isComplete, switchUnits, type Profile, type Units } from "@/lib/state"
 
 const isBad = (value: string) => value.trim() !== "" && !(parseInt(value) > 0)
 
-const isComplete = (profile: Profile) =>
-  bodyWaterFor({
-    age: profile.age,
-    sex: profile.sex,
-    height: profileHeightCm(profile),
-    weight: profileWeightKg(profile),
-  }) !== null
-
-/** The details as separate parts, so a line only breaks between them. */
-function summary(profile: Profile) {
-  return [
-    `${profile.age} yrs`,
-    profile.sex === "f" ? "Female" : "Male",
-    ...(profile.units === "metric"
-      ? [`${profile.heightCm} cm`, `${profile.weightKg} kg`]
-      : [`${profile.heightFt || 0} ft ${profile.heightIn || 0} in`, `${profile.weightLb} lb`]),
-  ]
-}
-
-export function ProfileCard({ profile, onChange }: { profile: Profile; onChange: (profile: Profile) => void }) {
+export function ProfileForm({
+  profile,
+  onChange,
+  onDone,
+}: {
+  profile: Profile
+  onChange: (profile: Profile) => void
+  onDone: () => void
+}) {
   const complete = isComplete(profile)
-  // Saved details start folded away, so a returning drinker goes straight to drinks.
-  const [editing, setEditing] = useState(() => !complete)
   const set = (patch: Partial<Profile>) => onChange({ ...profile, ...patch })
   const saved = useSavedFlash(profile)
 
-  if (!editing && complete) {
-    return (
-      <Card>
-        <CardContent className="flex items-center gap-3">
-          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/12 text-primary">
-            <UserRound className="size-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-lg leading-tight font-semibold">About you</p>
-            <p className="text-muted-foreground tabular">
-              {/* Lines break only after a dot, never inside a part or before a dot. */}
-              {summary(profile).map((part, i) => (
-                <Fragment key={i}>
-                  {i > 0 ? " · " : ""}
-                  <span className="whitespace-nowrap">{part}</span>
-                </Fragment>
-              ))}
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            onClick={() => setEditing(true)}
-            aria-label="Edit your details"
-            className="w-11 px-0 sm:w-auto sm:px-4"
-          >
-            <Pencil aria-hidden="true" />
-            <span className="hidden sm:inline">Edit</span>
-          </Button>
-        </CardContent>
-      </Card>
-    )
-  }
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 font-display text-xl">
-          <UserRound className="size-5 text-primary" aria-hidden="true" />
-          About you
-        </CardTitle>
-        <CardDescription className="flex min-h-6 items-center gap-1.5">
-          {saved ? (
-            <span className="flex items-center gap-1.5 text-[var(--tier-sober)] animate-in fade-in">
-              <Check className="icon-regular size-4" aria-hidden="true" /> Saved on this device
-            </span>
-          ) : (
-            "Saved on this device, so you only do this once."
-          )}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-3 gap-y-5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-x-3 gap-y-5">
         <NumberField
           id="age"
           label="Age"
@@ -98,6 +36,7 @@ export function ProfileCard({ profile, onChange }: { profile: Profile; onChange:
           onChange={(age) => set({ age })}
           placeholder="30"
           invalid={isBad(profile.age)}
+          error="Enter your age in years."
         />
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
           <Label id="sex-label">Sex</Label>
@@ -110,16 +49,10 @@ export function ProfileCard({ profile, onChange }: { profile: Profile; onChange:
             aria-labelledby="sex-label"
             className="w-full"
           >
-            <ToggleGroupItem
-              value="m"
-              className="h-12 min-w-0 flex-1 px-1 data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
-            >
+            <ToggleGroupItem value="m" className="h-12 min-w-0 flex-1 px-1">
               Male
             </ToggleGroupItem>
-            <ToggleGroupItem
-              value="f"
-              className="h-12 min-w-0 flex-1 px-1 data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
-            >
+            <ToggleGroupItem value="f" className="h-12 min-w-0 flex-1 px-1">
               Female
             </ToggleGroupItem>
           </ToggleGroup>
@@ -135,6 +68,7 @@ export function ProfileCard({ profile, onChange }: { profile: Profile; onChange:
               onChange={(heightCm) => set({ heightCm })}
               placeholder="178"
               invalid={isBad(profile.heightCm)}
+              error="Enter your height in cm."
             />
             <NumberField
               id="weight"
@@ -145,6 +79,7 @@ export function ProfileCard({ profile, onChange }: { profile: Profile; onChange:
               onChange={(weightKg) => set({ weightKg })}
               placeholder="80"
               invalid={isBad(profile.weightKg)}
+              error="Enter your weight in kg."
             />
           </>
         ) : (
@@ -184,6 +119,7 @@ export function ProfileCard({ profile, onChange }: { profile: Profile; onChange:
               onChange={(weightLb) => set({ weightLb })}
               placeholder="175"
               invalid={isBad(profile.weightLb)}
+              error="Enter your weight in lb."
               className="col-span-2 sm:col-span-1"
             />
           </>
@@ -197,35 +133,45 @@ export function ProfileCard({ profile, onChange }: { profile: Profile; onChange:
             onValueChange={(units) => units && onChange(switchUnits(profile, units as Units))}
             aria-label="Units"
           >
-            <ToggleGroupItem value="metric" className="px-3.5 data-[state=on]:bg-muted">
-              cm · kg
+            <ToggleGroupItem value="metric" className="px-3.5">
+              cm and kg
             </ToggleGroupItem>
-            <ToggleGroupItem value="imperial" className="px-3.5 data-[state=on]:bg-muted">
-              ft · lb
+            <ToggleGroupItem value="imperial" className="px-3.5">
+              ft and lb
             </ToggleGroupItem>
           </ToggleGroup>
-          {complete ? (
-            <Button variant="secondary" onClick={() => setEditing(false)}>
-              <Check aria-hidden="true" />
-              Done
-            </Button>
-          ) : null}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+      <div className="grid gap-3">
+        <Button size="lg" className="h-12 w-full text-lg font-bold" onClick={onDone} disabled={!complete}>
+          <Check aria-hidden="true" />
+          Done
+        </Button>
+        <p className="flex min-h-6 items-center justify-center gap-1.5 text-center text-muted-foreground text-pretty">
+          {saved ? (
+            <span className="flex items-center gap-1.5 text-foreground animate-in fade-in">
+              <Check className="size-4" aria-hidden="true" /> Saved on this device
+            </span>
+          ) : complete ? (
+            "Saved on this device, so you only do this once."
+          ) : (
+            "Fill in all four to see your BAC."
+          )}
+        </p>
+      </div>
+    </div>
   )
 }
 
 /** True for a moment after the profile changes. */
 function useSavedFlash(profile: Profile) {
   const [saved, setSaved] = useState(false)
-  const first = useRef(true)
   const serialized = JSON.stringify(profile)
+  // Compare with the last value seen, not a first-run flag: Strict Mode runs effects twice on mount.
+  const last = useRef(serialized)
   useEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
+    if (last.current === serialized) return
+    last.current = serialized
     setSaved(true)
     const timer = window.setTimeout(() => setSaved(false), 1800)
     return () => window.clearTimeout(timer)

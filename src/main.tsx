@@ -10,8 +10,10 @@ createRoot(document.getElementById("root")!).render(
     <App />
     <Toaster
       theme="dark"
-      position="bottom-right"
-      mobileOffset={{ bottom: "calc(5.5rem + env(safe-area-inset-bottom))" }}
+      position="bottom-center"
+      // Above the tab bar.
+      offset={{ bottom: "calc(6rem + env(safe-area-inset-bottom))" }}
+      mobileOffset={{ bottom: "calc(6rem + env(safe-area-inset-bottom))" }}
       toastOptions={{
         classNames: {
           toast: "cn-toast",

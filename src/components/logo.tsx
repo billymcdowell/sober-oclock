@@ -15,11 +15,11 @@ export function LogoMark({ className }: { className?: string }) {
         d="M5.2 13.2a4 4 0 0 1 4.6-5.7 5 5 0 0 1 8.7-1.9 4.4 4.4 0 0 1 7.3 2.9 3.6 3.6 0 0 1 1 5.2c-2.6-2.2-6.4-3.3-10.8-3.3s-8.2 1.1-10.8 2.8Z"
         fill="oklch(0.97 0.02 90)"
       />
-      <g stroke="oklch(0.22 0.04 60)" strokeWidth="2.2" strokeLinecap="round">
+      <g stroke="oklch(0.255 0.05 163)" strokeWidth="2.2" strokeLinecap="round">
         <path d="M16 19.5V13.6" />
         <path d="M16 19.5l4.4 2.6" />
       </g>
-      <circle cx="16" cy="19.5" r="1.6" fill="oklch(0.22 0.04 60)" />
+      <circle cx="16" cy="19.5" r="1.6" fill="oklch(0.255 0.05 163)" />
     </svg>
   )
 }

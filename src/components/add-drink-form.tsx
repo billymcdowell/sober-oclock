@@ -1,23 +1,22 @@
 import { useState } from "react"
-import { Beer, CupSoda, FlaskConical, Martini, Plus, Wine, X } from "lucide-react"
+import { Beer, CupSoda, FlaskConical, Martini, Plus, Wine } from "lucide-react"
 
 import { BeerPicker } from "@/components/beer-picker"
 import { NumberField, Stepper } from "@/components/field"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { usePersistentState } from "@/hooks/use-persistent-state"
-import { calcIngestedMl, STANDARD_DRINK_ML, type DrinkAmount } from "@/lib/bac"
+import type { DrinkAmount } from "@/lib/bac"
 import { beerLabel, BRAND_PREFIX, UK_BEERS } from "@/lib/beers"
 import {
   DRINK_TYPES,
-  drinkTitle,
   drinkType,
   formatNumber,
+  standardDrinks,
   VOLUME_UNITS,
   type DrinkTypeId,
   type LoggedDrink,
@@ -43,54 +42,29 @@ export function DrinkIcon({ typeId, className }: { typeId: LoggedDrink["typeId"]
   return <Icon className={className} aria-hidden="true" />
 }
 
-function standardDrinks(qty: number, volumeMl: number, abv: number) {
-  return Math.round((calcIngestedMl(qty, volumeMl, abv) / STANDARD_DRINK_ML) * 100 + Number.EPSILON) / 100
-}
-
-const drinkLabel = drinkTitle
-
-export function DrinksCard({
-  drinks,
+/** The menu and the pour-your-own form, in two tabs. */
+export function AddDrinkForm({
   onAdd,
   forecast,
-  onRemove,
-  onBump,
-  onClear,
 }: {
-  drinks: LoggedDrink[]
   onAdd: (drink: NewDrink) => void
   /** What adding this drink would do to the countdown, in a few words. */
   forecast: (drink: DrinkAmount) => string | null
-  onRemove: (id: string) => void
-  onBump: (id: string) => void
-  onClear: () => void
 }) {
   const [tab, setTab] = useState("menu")
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 font-display text-xl">
-          <Beer className="size-5 text-primary" aria-hidden="true" />
-          What you've had
-        </CardTitle>
-        <CardDescription>Pick from the menu, or pour your own if it's not there.</CardDescription>
-      </CardHeader>
-      <CardContent className="grid grid-cols-[minmax(0,1fr)] gap-6">
-        <Tabs value={tab} onValueChange={setTab} className="min-w-0 gap-4">
-          <TabsList className="w-full">
-            <TabsTrigger value="menu">Standard</TabsTrigger>
-            <TabsTrigger value="custom">Pour your own</TabsTrigger>
-          </TabsList>
-          <TabsContent value="menu">
-            <MenuForm onAdd={onAdd} forecast={forecast} />
-          </TabsContent>
-          <TabsContent value="custom">
-            <CustomForm onAdd={onAdd} forecast={forecast} />
-          </TabsContent>
-        </Tabs>
-        <DrinkList drinks={drinks} onRemove={onRemove} onBump={onBump} onClear={onClear} />
-      </CardContent>
-    </Card>
+    <Tabs value={tab} onValueChange={setTab} className="min-w-0 gap-5">
+      <TabsList className="w-full">
+        <TabsTrigger value="menu">Standard</TabsTrigger>
+        <TabsTrigger value="custom">Pour your own</TabsTrigger>
+      </TabsList>
+      <TabsContent value="menu">
+        <MenuForm onAdd={onAdd} forecast={forecast} />
+      </TabsContent>
+      <TabsContent value="custom">
+        <CustomForm onAdd={onAdd} forecast={forecast} />
+      </TabsContent>
+    </Tabs>
   )
 }
 
@@ -153,7 +127,7 @@ function MenuForm({ onAdd, forecast }: FormProps) {
           <ToggleGroupItem
             key={t.id}
             value={t.id}
-            className="h-auto! min-h-18 flex-col gap-1.5 rounded-xl! px-1 py-2.5 transition-all data-[state=on]:border-primary/60 data-[state=on]:bg-primary/12 data-[state=on]:text-primary [&_svg]:size-6!"
+            className="h-auto! min-h-18 flex-col gap-1.5 px-1 py-2.5 leading-tight whitespace-normal [&_svg]:size-6!"
           >
             <DrinkIcon typeId={t.id} />
             {t.name}
@@ -226,7 +200,10 @@ function CustomForm({ onAdd, forecast }: FormProps) {
       onSubmit={(event) => {
         event.preventDefault()
         setTried(true)
-        if (!abvOk || !volOk) return
+        if (!abvOk || !volOk) {
+          document.getElementById(abvOk ? "custom-volume" : "custom-abv")?.focus()
+          return
+        }
         const label = name.trim() || "Mystery concoction"
         onAdd({ typeId: "custom", name: `${label} (${abvNum}%)`, vessel: "pour", qty, volumeMl, abv: abvNum })
         setName("")
@@ -324,11 +301,11 @@ function AddRow({
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <p className="text-muted-foreground tabular text-pretty" aria-live="polite">
-        {std > 0 ? `${formatNumber(std)} standard ${std === 1 ? "drink" : "drinks"}` : "Fill in the strength and size"}
+        {std > 0 ? `${formatNumber(std)} standard ${std === 1 ? "drink" : "drinks"}.` : "Fill in the strength and size."}
         {note ? (
           <>
-            {" · "}
-            <span className="whitespace-nowrap">{note}</span>
+            {" "}
+            <span className="inline-block">{note}.</span>
           </>
         ) : null}
       </p>
@@ -337,94 +314,12 @@ function AddRow({
         <Button
           type="submit"
           size="lg"
-          className="h-12 min-w-40 flex-1 text-lg font-semibold shadow-[0_0_24px_-6px_var(--primary)]"
+          className="h-12 min-w-40 flex-1 text-lg font-bold"
         >
           <Plus aria-hidden="true" />
           Add {qty > 1 ? `${qty} drinks` : "drink"}
         </Button>
       </div>
-    </div>
-  )
-}
-
-function DrinkList({
-  drinks,
-  onRemove,
-  onBump,
-  onClear,
-}: {
-  drinks: LoggedDrink[]
-  onRemove: (id: string) => void
-  onBump: (id: string) => void
-  onClear: () => void
-}) {
-  const totalQty = drinks.reduce((sum, d) => sum + d.qty, 0)
-  if (drinks.length === 0) {
-    return (
-      <div className="grid place-items-center gap-1 rounded-xl border border-dashed border-border px-4 py-7 text-center">
-        <span className="text-3xl" aria-hidden="true">
-          🫗
-        </span>
-        <p className="font-medium">Nothing on the tab yet</p>
-        <p className="text-muted-foreground">Your liver is bored. Add a drink above.</p>
-      </div>
-    )
-  }
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="font-medium">
-          The tab{" "}
-          <span className="text-muted-foreground tabular">
-            · {totalQty} {totalQty === 1 ? "drink" : "drinks"}
-          </span>
-        </h3>
-        <Button variant="ghost" size="sm" onClick={onClear} className="-mr-3 text-muted-foreground">
-          Clear all
-        </Button>
-      </div>
-      <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
-        {drinks.map((drink) => (
-          <li
-            key={drink.id}
-            className="flex items-center gap-3 rounded-xl border border-border bg-background/40 py-2 pr-1 pl-3.5 animate-in fade-in slide-in-from-top-1"
-          >
-            <DrinkIcon typeId={drink.typeId} className="hidden size-6 shrink-0 text-primary min-[360px]:block" />
-            <div className="min-w-0 flex-1 py-1">
-              <p className="font-medium text-pretty">
-                <span className="tabular">{drink.qty} ×</span> {drinkLabel(drink)}
-              </p>
-              <p className="text-muted-foreground tabular text-pretty">
-                {/* A no-break space before each dot, so a wrapped line never starts with one. */}
-                {[
-                  `${formatNumber(drink.volumeMl)} mL`,
-                  // A brand is the title already, so say what it came in and its strength.
-                  ...(drink.brand ? [drink.vessel, `${drink.abv}%`] : drink.typeId === "custom" ? [] : [drink.name]),
-                  `${formatNumber(standardDrinks(drink.qty, drink.volumeMl, drink.abv))} std`,
-                ].join(" · ")}
-              </p>
-            </div>
-            <div className="flex shrink-0">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => onBump(drink.id)}
-                aria-label={`One more ${drinkLabel(drink)}`}
-              >
-                <Plus />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => onRemove(drink.id)}
-                aria-label={`Remove ${drink.qty} × ${drinkLabel(drink)}`}
-              >
-                <X />
-              </Button>
-            </div>
-          </li>
-        ))}
-      </ul>
     </div>
   )
 }

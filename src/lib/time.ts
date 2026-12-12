@@ -49,3 +49,28 @@ export function formatTick(minutesOfDay: number): string {
     ? date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
     : date.toLocaleTimeString(undefined, { hour: "numeric", minute: date.getMinutes() ? "2-digit" : undefined })
 }
+
+const HOUR_NAMES = ["twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"]
+const PAST = { 5: "five past", 10: "ten past", 15: "quarter past", 20: "twenty past", 25: "twenty-five past", 30: "half past" }
+const TO = { 35: "twenty-five to", 40: "twenty to", 45: "quarter to", 50: "ten to", 55: "five to" }
+
+/**
+ * A time of day the way people say it out loud ("quarter to four"), rounded
+ * up to the next five minutes so it's never earlier than the estimate.
+ * `exact` is false when the time was rounded.
+ */
+export function clockInWords(minutesOfDay: number): { words: string; exact: boolean } {
+  const m = ((Math.round(minutesOfDay) % 1440) + 1440) % 1440
+  const rounded = (Math.ceil(m / 5) * 5) % 1440
+  const exact = rounded === m
+  const hour = Math.floor(rounded / 60)
+  const minute = rounded % 60
+  const name = (h: number) => HOUR_NAMES[h % 12]
+  if (minute === 0) {
+    if (hour === 0) return { words: "midnight", exact }
+    if (hour === 12) return { words: "midday", exact }
+    return { words: `${name(hour)} o'clock`, exact }
+  }
+  if (minute <= 30) return { words: `${PAST[minute as keyof typeof PAST]} ${name(hour)}`, exact }
+  return { words: `${TO[minute as keyof typeof TO]} ${name(hour + 1)}`, exact }
+}

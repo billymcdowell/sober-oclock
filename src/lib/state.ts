@@ -1,4 +1,4 @@
-import type { Sex } from "./bac"
+import { bodyWaterFor, type Sex } from "./bac"
 import type { LoggedDrink } from "./drinks"
 import { minutesOfDay, toClock } from "./time"
 
@@ -113,4 +113,24 @@ export function newSession(now = new Date()): Session {
     durationHours: "0",
     durationMinutes: "0",
   }
+}
+
+/** Whether there's enough to work out body water, and so a BAC. */
+export const isComplete = (profile: Profile) =>
+  bodyWaterFor({
+    age: profile.age,
+    sex: profile.sex,
+    height: profileHeightCm(profile),
+    weight: profileWeightKg(profile),
+  }) !== null
+
+/** The details as separate parts, so a line only breaks between them. */
+export function profileSummary(profile: Profile) {
+  return [
+    `${profile.age} years old`,
+    profile.sex === "f" ? "female" : "male",
+    ...(profile.units === "metric"
+      ? [`${profile.heightCm} cm`, `${profile.weightKg} kg`]
+      : [`${profile.heightFt || 0} ft ${profile.heightIn || 0} in`, `${profile.weightLb} lb`]),
+  ]
 }

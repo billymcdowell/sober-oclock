@@ -5,11 +5,9 @@ and good to drive. Built with React, Vite, Tailwind CSS and shadcn/ui.
 
 **Live:** https://billymcdowell.github.io/sober-oclock/
 
-![Sober O'Clock on a desktop](docs/screenshot.png)
+![Sober O'Clock on a phone: the Now, Drinks, Add a drink, Night and You screens](docs/screenshot.png)
 
-<img src="docs/screenshot-mobile.png" alt="Sober O'Clock results on a phone" width="300">
-
-[Watch the 100-second demo](docs/demo.mp4)
+[Watch the one-minute demo](docs/demo.mp4)
 
 - Your age, sex, height and weight are saved in the browser, so you enter them
   once. Tonight's drinks and start time are saved too, so a refresh loses
@@ -25,6 +23,9 @@ and good to drive. Built with React, Vite, Tailwind CSS and shadcn/ui.
   hours and minutes.
 - See your BAC, a countdown to 0.05% with the clock time you get there, when
   you're back to zero, and a chart of the night.
+- Install it to your home screen and it works like an app: four screens you
+  swipe between or pick from the tab bar, and sheets that slide up when you
+  tap a drink, the time or your details. The back button closes a sheet.
 - Built for phones first: every control is at least 44 px and no text is under
   16 px, down to a 320 px screen.
 

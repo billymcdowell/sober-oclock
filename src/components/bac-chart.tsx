@@ -124,7 +124,7 @@ export function BacChart({
   return (
     <figure className="grid min-w-0 gap-2">
       <figcaption className="grid">
-        <span className="font-display text-xl font-semibold">Your night, plotted</span>
+        <span className="text-xl font-extrabold tracking-tight">Your night, plotted</span>
         <span className="text-muted-foreground">BAC %, from your first drink. Tap or drag to read it.</span>
       </figcaption>
       <div
@@ -204,7 +204,8 @@ export function BacChart({
               x2={width - M.right}
               y1={y(DRIVING_LIMIT)}
               y2={y(DRIVING_LIMIT)}
-              stroke="var(--tier-wait)"
+              stroke="var(--foam)"
+              strokeOpacity="0.85"
               strokeWidth="1.5"
               strokeDasharray="5 4"
             />
@@ -314,11 +315,11 @@ export function BacChart({
         )}
         {hover ? (
           <div
-            className="pointer-events-none absolute top-0 rounded-lg border border-border bg-popover px-3 py-2 text-base shadow-lg"
+            className="pointer-events-none absolute top-0 rounded-lg border border-input bg-well px-3 py-2 text-base"
             style={{ left: Math.min(Math.max(x(hover.h) - 68, 0), Math.max(0, width - 136)), width: 136 }}
             aria-live="polite"
           >
-            <div className="font-display text-lg leading-tight font-semibold tabular">{hover.bac.toFixed(3)}%</div>
+            <div className="text-lg leading-tight font-extrabold tabular">{hover.bac.toFixed(3)}%</div>
             <div className="text-muted-foreground">{timeAt(hover.h)}</div>
           </div>
         ) : null}

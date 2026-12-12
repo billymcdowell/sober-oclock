@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 
-/** A labelled number input with its unit inside the box. */
+/** A labelled number input with its unit inside the box, and its error under it. */
 export function NumberField({
   id,
   label,
@@ -15,6 +15,7 @@ export function NumberField({
   onChange,
   placeholder,
   invalid,
+  error,
   className,
   inputClassName,
   ...props
@@ -26,6 +27,8 @@ export function NumberField({
   onChange: (value: string) => void
   placeholder?: string
   invalid?: boolean
+  /** Said under the field while it's invalid, so red isn't the only sign. */
+  error?: string
   className?: string
   inputClassName?: string
 } & Omit<React.ComponentProps<"input">, "onChange" | "value" | "id">) {
@@ -40,6 +43,7 @@ export function NumberField({
           value={value}
           placeholder={placeholder}
           aria-invalid={invalid || undefined}
+          aria-describedby={invalid && error ? `${id}-error` : undefined}
           onChange={(event) => onChange(event.target.value)}
           className={cn(
             "h-12 tabular [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
@@ -54,6 +58,11 @@ export function NumberField({
           </span>
         ) : null}
       </div>
+      {invalid && error ? (
+        <p id={`${id}-error`} className="text-destructive text-pretty">
+          {error}
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -76,7 +85,7 @@ export function Stepper({
     <div
       role="group"
       aria-label={label}
-      className="flex h-12 shrink-0 items-center rounded-lg border border-input bg-input/30"
+      className="flex h-12 shrink-0 items-center rounded-lg border border-input bg-well"
     >
       <Button
         type="button"
@@ -88,7 +97,7 @@ export function Stepper({
       >
         <Minus />
       </Button>
-      <output aria-live="polite" className="w-9 text-center font-display text-xl font-semibold tabular">
+      <output aria-live="polite" className="w-9 text-center text-xl font-extrabold tabular">
         {value}
       </output>
       <Button

@@ -1,17 +1,32 @@
-import { useCallback, useEffect } from "react"
-import { RotateCcw } from "lucide-react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import {
+  Beer,
+  BookOpen,
+  Calculator,
+  ChartLine,
+  CircleAlert,
+  Clock,
+  Plus,
+  RotateCcw,
+  Trash2,
+  UserRound,
+} from "lucide-react"
 import { toast } from "sonner"
 
-import { DrinksCard, type NewDrink } from "@/components/drinks-card"
-import { HowItWorks } from "@/components/how-it-works"
+import { AddDrinkForm, type NewDrink } from "@/components/add-drink-form"
+import { Answer, NightStats } from "@/components/answer"
+import { AppShell, ScreenHeader, type AppShellHandle } from "@/components/app-shell"
+import { Stepper } from "@/components/field"
+import { InfoBody } from "@/components/how-it-works"
+import { ListGroup, ListRow, Parts } from "@/components/list"
 import { LogoMark } from "@/components/logo"
-import { MobileSummary } from "@/components/mobile-summary"
-import { ProfileCard } from "@/components/profile-card"
-import { ResultsPanel } from "@/components/results-panel"
-import { TimeCard } from "@/components/time-card"
+import { ProfileForm } from "@/components/profile-form"
+import { TimeForm } from "@/components/time-form"
 import { Button } from "@/components/ui/button"
+import { Sheet, SheetContent } from "@/components/ui/sheet"
 import { useNow } from "@/hooks/use-now"
 import { usePersistentState } from "@/hooks/use-persistent-state"
+import { useSheet } from "@/hooks/use-sheet"
 import {
   alcoholMlInDrinks,
   bodyWaterFor,
@@ -22,8 +37,20 @@ import {
   formatDuration,
   type DrinkAmount,
 } from "@/lib/bac"
-import { drinkTitle, withDrink, type LoggedDrink } from "@/lib/drinks"
-import { DEFAULT_PROFILE, isStaleNight, newSession, profileHeightCm, profileWeightKg, type Profile, type Session } from "@/lib/state"
+import { readAnswer } from "@/lib/answer"
+import { drinkDetails, drinkTitle, formatNumber, standardDrinks, withDrink, type LoggedDrink } from "@/lib/drinks"
+import { INFO, type InfoTopic } from "@/lib/info"
+import {
+  DEFAULT_PROFILE,
+  isComplete,
+  isStaleNight,
+  newSession,
+  profileHeightCm,
+  profileSummary,
+  profileWeightKg,
+  type Profile,
+  type Session,
+} from "@/lib/state"
 import { formatClockAfter, minutesOfDay, parseClock, toClock } from "@/lib/time"
 import { TIERS } from "@/lib/tiers"
 
@@ -37,6 +64,8 @@ const CHEERS = [
   "Logged. Pace yourself.",
   "Your liver has been informed.",
 ]
+
+const INFO_ICONS = { steps: Calculator, source: BookOpen, limits: CircleAlert }
 
 const newId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -52,6 +81,7 @@ export default function App() {
     newSession(),
   )
   const now = useNow()
+  const shell = useRef<AppShellHandle>(null)
 
   const patchSession = useCallback(
     (patch: Partial<Session> & { startTouched?: boolean }) => setSession((s) => ({ ...s, ...patch })),
@@ -95,17 +125,41 @@ export default function App() {
   const rawIngestedMl = alcoholMlInDrinks(session.drinks)
   const bodyWaterMl = bodyWaterFor(drinker)
   const hasDrinks = rawIngestedMl !== 0
+  const profileReady = isComplete(profile)
+  const answer = { result, hasDrinks, profileReady, nowMinutesOfDay: referenceNow }
+  const { showNumbers, copy } = readAnswer(answer)
+  const totalQty = session.drinks.reduce((sum, d) => sum + d.qty, 0)
 
-  // The answer in the tab title, so it shows in the tab switcher too.
+  // The answer in the tab title, so it shows in the app switcher too.
   const resultTitle =
-    hasDrinks && result.bac !== null && result.tier !== null
-      ? `${result.bac.toFixed(3)}% · ${
+    showNumbers && result.tier !== null
+      ? `${result.bac!.toFixed(3)}% · ${
           result.minutesToLimit! > 0 ? `Drive in ${formatDuration(result.minutesToLimit!)}` : TIERS[result.tier].label
         }`
       : null
   useEffect(() => {
     document.title = resultTitle ? `${resultTitle} · Sober O'Clock` : DEFAULT_TITLE
   }, [resultTitle])
+
+  // Sheets
+  const [addOpen, setAddOpen] = useSheet()
+  const [timeOpen, setTimeOpen] = useSheet()
+  const [profileOpen, setProfileOpen] = useSheet()
+  const [infoOpen, setInfoOpen] = useSheet()
+  const [infoTopic, setInfoTopic] = useState<InfoTopic>("steps")
+  const [drinkOpen, setDrinkOpen] = useSheet()
+  // The drink as it was when its sheet opened, so the sheet can slide away after it's removed.
+  const [openedDrink, setOpenedDrink] = useState<LoggedDrink | null>(null)
+  const sheetDrink = session.drinks.find((d) => d.id === openedDrink?.id) ?? openedDrink
+
+  const openInfo = (topic: InfoTopic) => {
+    setInfoTopic(topic)
+    setInfoOpen(true)
+  }
+  const openDrink = (drink: LoggedDrink) => {
+    setOpenedDrink(drink)
+    setDrinkOpen(true)
+  }
 
   // Drinks
   const forecast = (extra: DrinkAmount) => {
@@ -138,6 +192,7 @@ export default function App() {
       drinks: withDrink(base.drinks, logged),
       ...(startClock ? { startTime: toClock(startMinute) } : {}),
     })
+    setAddOpen(false)
     const title = `${drink.qty} × ${drinkTitle(drink)} added`
     if (staleNight) {
       toast.success(title, {
@@ -160,15 +215,13 @@ export default function App() {
 
   const removeDrink = (id: string) => {
     const previous = session
+    setDrinkOpen(false)
     setDrinks(session.drinks.filter((d) => d.id !== id))
     withUndo("Drink removed", previous)
   }
 
-  const bumpDrink = (id: string) => {
-    const drink = session.drinks.find((d) => d.id === id)
-    setDrinks(session.drinks.map((d) => (d.id === id ? { ...d, qty: d.qty + 1 } : d)))
-    if (drink) toast.success(`One more ${drinkTitle(drink)}`, { description: "Steady on." })
-  }
+  const setDrinkQty = (id: string, qty: number) =>
+    setDrinks(session.drinks.map((d) => (d.id === id ? { ...d, qty } : d)))
 
   const clearDrinks = () => {
     const previous = session
@@ -182,78 +235,280 @@ export default function App() {
     withUndo("Fresh night, clean slate", previous)
   }
 
-  return (
-    // Mobile first: one column up to 1024px, clear of notches and the home indicator.
-    <div className="mx-auto w-full max-w-xl pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(7rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] lg:max-w-6xl lg:pb-12">
-      <header className="flex items-center justify-between gap-3 pt-[max(1.25rem,env(safe-area-inset-top))] pb-5 sm:pt-8 sm:pb-8">
-        <div className="flex min-w-0 items-center gap-3">
-          <LogoMark className="size-11 shrink-0 drop-shadow-[0_0_14px_oklch(0.83_0.15_78/0.45)]" />
-          <div>
-            <h1 className="font-display text-2xl leading-none font-extrabold tracking-tight sm:text-3xl">
-              <span className="neon motion-safe:animate-[flicker_6s_linear_infinite]">Sober</span>{" "}
-              <span className="text-primary">O'Clock</span>
-            </h1>
-            <p className="mt-1 text-muted-foreground">When can you drive?</p>
-          </div>
-        </div>
-        <Button variant="outline" onClick={newNight} disabled={!session.drinks.length} aria-label="New night">
-          <RotateCcw aria-hidden="true" />
-          <span className="hidden sm:inline">New night</span>
-        </Button>
+  // How long, in a row that opens the time sheet.
+  const timeRow =
+    session.timeMode === "clock"
+      ? {
+          title: `First drink at ${formatClockAfter(startMinutes, 0)}`,
+          detail:
+            elapsedMinutes > 0
+              ? `${formatDuration(elapsedMinutes)} ago${session.live ? "" : `, to ${formatClockAfter(nowMinutes, 0)}`}`
+              : "Just getting started",
+        }
+      : {
+          title: elapsedMinutes > 0 ? `Drinking for ${formatDuration(elapsedMinutes)}` : "How long you've been drinking",
+          detail: elapsedMinutes > 0 ? "Set as time spent" : "Not set yet",
+        }
+  const timeListRow = (
+    <ListRow icon={<Clock />} title={timeRow.title} detail={timeRow.detail} onClick={() => setTimeOpen(true)} />
+  )
+  const tabSummary = `${totalQty} ${totalQty === 1 ? "drink" : "drinks"}, ${formatNumber(result.standardDrinks)} standard`
+
+  const addButton = (
+    <Button size="lg" className="h-12 w-full text-lg font-bold" onClick={() => setAddOpen(true)}>
+      <Plus aria-hidden="true" />
+      Add a drink
+    </Button>
+  )
+  const detailsButton = (
+    <Button size="lg" className="h-12 w-full text-lg font-bold" onClick={() => setProfileOpen(true)}>
+      <UserRound aria-hidden="true" />
+      Add your details
+    </Button>
+  )
+
+  const nowScreen = (
+    <>
+      <header className="mb-8 flex items-center gap-3">
+        <LogoMark className="size-10 shrink-0" />
+        <h1 id="now-title" className="text-[1.75rem] leading-none font-extrabold tracking-[-0.02em]">
+          Sober O'Clock
+        </h1>
       </header>
+      <Answer {...answer}>
+        {!profileReady ? (
+          detailsButton
+        ) : !hasDrinks ? (
+          addButton
+        ) : (
+          <ListGroup title="Tonight">
+            <ListRow
+              icon={<Beer />}
+              title={`${totalQty} ${totalQty === 1 ? "drink" : "drinks"} on the tab`}
+              detail={`${formatNumber(result.standardDrinks)} standard drinks`}
+              onClick={() => shell.current?.go("drinks")}
+            />
+            {timeListRow}
+          </ListGroup>
+        )}
+      </Answer>
+    </>
+  )
 
-      <main className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start">
-        <div className="grid gap-5 sm:gap-6">
-          <ProfileCard profile={profile} onChange={setProfile} />
-          <TimeCard
-            session={session}
-            onChange={(patch) =>
-              patchSession({
-                ...patch,
-                ...(patch.startTime !== undefined ? { startTouched: true } : {}),
-              })
-            }
-            nowClock={toClock(nowMinutes)}
-            elapsedMinutes={elapsedMinutes}
-          />
-          <DrinksCard
-            drinks={session.drinks}
-            onAdd={addDrink}
-            forecast={forecast}
-            onRemove={removeDrink}
-            onBump={bumpDrink}
-            onClear={clearDrinks}
-          />
-        </div>
-        {/* Sticky beside the inputs only where the screen is tall enough to show all of it. */}
-        <div id="results" className="scroll-mt-4 lg:top-6 lg:[@media(min-height:68rem)]:sticky">
-          <ResultsPanel
-            result={result}
-            hasDrinks={hasDrinks}
-            rawIngestedMl={rawIngestedMl}
-            bodyWaterMl={bodyWaterMl}
-            elapsedHours={elapsedHours}
-            nowMinutesOfDay={referenceNow}
-            startMinutesOfDay={startOfNight}
-          />
-        </div>
-      </main>
-
-      <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-        <HowItWorks />
-        <footer className="grid content-start gap-3 text-muted-foreground lg:pt-12">
-          <p className="rounded-xl border border-border bg-card/60 p-4 text-pretty">
-            <strong className="text-foreground">An estimate, not a permission slip.</strong> Bodies vary, and this can
-            be wrong in either direction. If you've been drinking and you're not sure, don't drive.
-          </p>
-          <p>Your details and drinks stay in this browser. Nothing is sent anywhere.</p>
-        </footer>
-      </div>
-
-      <MobileSummary
-        result={result}
-        onShow={() => document.getElementById("results")?.scrollIntoView({ behavior: "smooth" })}
+  const drinksScreen = (
+    <>
+      <ScreenHeader
+        id="drinks-title"
+        title="Drinks"
+        subtitle={hasDrinks ? tabSummary : "Nothing on the tab yet"}
+        action={
+          <Button variant="outline" onClick={newNight} disabled={!session.drinks.length}>
+            <RotateCcw aria-hidden="true" />
+            New night
+          </Button>
+        }
       />
-    </div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
+        <ListGroup
+          title="On the tab"
+          action={
+            session.drinks.length ? (
+              <Button variant="ghost" size="sm" onClick={clearDrinks} className="-mr-3 text-muted-foreground">
+                Clear all
+              </Button>
+            ) : null
+          }
+        >
+          {session.drinks.length === 0 ? (
+            <ListRow title="Your liver is bored" detail="Add what you've had and the countdown starts." />
+          ) : null}
+          {session.drinks.map((drink) => (
+            <ListRow
+              key={drink.id}
+              icon={`${drink.qty}×`}
+              title={drinkTitle(drink)}
+              detail={<Parts parts={drinkDetails(drink)} />}
+              label={`${drink.qty} × ${drinkTitle(drink)}. Change or remove`}
+              onClick={() => openDrink(drink)}
+            />
+          ))}
+          <ListRow icon={<Plus />} tone="action" title="Add a drink" onClick={() => setAddOpen(true)} />
+        </ListGroup>
+        <ListGroup title="Time">{timeListRow}</ListGroup>
+      </div>
+    </>
+  )
+
+  const nightScreen = (
+    <>
+      <ScreenHeader
+        id="night-title"
+        title="Your night"
+        subtitle={
+          showNumbers
+            ? `From your first drink at ${formatClockAfter(startOfNight, 0)}, down to zero`
+            : "Your BAC over the night, once there's something to plot"
+        }
+      />
+      {showNumbers && bodyWaterMl !== null ? (
+        <NightStats
+          result={result}
+          nowMinutesOfDay={referenceNow}
+          rawIngestedMl={rawIngestedMl}
+          bodyWaterMl={bodyWaterMl}
+          elapsedHours={elapsedHours}
+          startMinutesOfDay={startOfNight}
+        />
+      ) : (
+        <div className="grid gap-5 rounded-[1.75rem] bg-card px-5 py-6">
+          <div className="grid gap-1">
+            <p className="text-xl font-extrabold">{copy.title}</p>
+            <p className="text-muted-foreground text-pretty">{copy.line}</p>
+          </div>
+          {!profileReady ? detailsButton : addButton}
+        </div>
+      )}
+    </>
+  )
+
+  const youScreen = (
+    <>
+      <ScreenHeader id="you-title" title="You" subtitle="Your details stay on this device. Nothing is sent anywhere." />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
+        <ListGroup title="Your details">
+          <ListRow
+            icon={<UserRound />}
+            title={profileReady ? "Age, sex, height and weight" : "Add your details"}
+            detail={profileReady ? <Parts parts={profileSummary(profile)} /> : "Needed to work out your BAC"}
+            onClick={() => setProfileOpen(true)}
+          />
+        </ListGroup>
+        <ListGroup title="How it works">
+          {(Object.keys(INFO) as InfoTopic[]).map((topic) => {
+            const Icon = INFO_ICONS[topic]
+            return (
+              <ListRow
+                key={topic}
+                icon={<Icon />}
+                title={INFO[topic].title}
+                detail={INFO[topic].detail}
+                onClick={() => openInfo(topic)}
+              />
+            )
+          })}
+        </ListGroup>
+        <p className="px-1 text-muted-foreground text-pretty">
+          <strong className="font-extrabold text-foreground">An estimate, not a permission slip.</strong> Bodies vary,
+          and this can be wrong in either direction. If you've been drinking and you're not sure, don't drive.
+        </p>
+      </div>
+    </>
+  )
+
+  return (
+    <>
+      <AppShell
+        ref={shell}
+        onAdd={() => setAddOpen(true)}
+        screens={[
+          { id: "now", label: "Now", icon: Clock, content: nowScreen },
+          { id: "drinks", label: "Drinks", icon: Beer, content: drinksScreen },
+          { id: "night", label: "Night", icon: ChartLine, content: nightScreen },
+          { id: "you", label: "You", icon: UserRound, content: youScreen },
+        ]}
+      />
+
+      <Sheet open={addOpen} onOpenChange={setAddOpen}>
+        <SheetContent title="Add a drink" onClose={() => setAddOpen(false)}>
+          <AddDrinkForm onAdd={addDrink} forecast={forecast} />
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={timeOpen} onOpenChange={setTimeOpen}>
+        <SheetContent
+          title="Drinking time"
+          description="Your body clears about 10 mL of alcohol an hour, so the clock matters."
+          onClose={() => setTimeOpen(false)}
+        >
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+            <TimeForm
+              session={session}
+              onChange={(patch) =>
+                patchSession({
+                  ...patch,
+                  ...(patch.startTime !== undefined ? { startTouched: true } : {}),
+                })
+              }
+              nowClock={toClock(nowMinutes)}
+              elapsedMinutes={elapsedMinutes}
+            />
+            <Button size="lg" className="h-12 w-full text-lg font-bold" onClick={() => setTimeOpen(false)}>
+              Done
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={profileOpen} onOpenChange={setProfileOpen}>
+        <SheetContent
+          title="Your details"
+          description="They set how much water your body has to spread the alcohol through."
+          onClose={() => setProfileOpen(false)}
+        >
+          <ProfileForm profile={profile} onChange={setProfile} onDone={() => setProfileOpen(false)} />
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={drinkOpen} onOpenChange={setDrinkOpen}>
+        {sheetDrink ? (
+          <SheetContent
+            title={drinkTitle(sheetDrink)}
+            description={
+              sheetDrink.brand ? sheetDrink.vessel : sheetDrink.typeId === "custom" ? undefined : sheetDrink.name
+            }
+            onClose={() => setDrinkOpen(false)}
+          >
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl bg-well px-4 py-3.5">
+                <div className="min-w-0">
+                  <p className="font-semibold">How many</p>
+                  <p className="text-muted-foreground tabular">
+                    {formatNumber(standardDrinks(sheetDrink.qty, sheetDrink.volumeMl, sheetDrink.abv))} standard drinks
+                  </p>
+                </div>
+                <Stepper
+                  value={sheetDrink.qty}
+                  onChange={(qty) => setDrinkQty(sheetDrink.id, qty)}
+                  label="How many"
+                />
+              </div>
+              <ListGroup well>
+                <ListRow title="Strength" value={`${sheetDrink.abv}%`} />
+                <ListRow title="Size of one" value={`${formatNumber(sheetDrink.volumeMl)} mL`} />
+                <ListRow
+                  title="Last added"
+                  value={formatClockAfter(minutesOfDay(new Date(sheetDrink.addedAt)), 0)}
+                />
+              </ListGroup>
+              <Button
+                variant="destructive"
+                size="lg"
+                className="h-12 w-full text-lg font-bold"
+                onClick={() => removeDrink(sheetDrink.id)}
+              >
+                <Trash2 aria-hidden="true" />
+                Remove from the tab
+              </Button>
+            </div>
+          </SheetContent>
+        ) : null}
+      </Sheet>
+
+      <Sheet open={infoOpen} onOpenChange={setInfoOpen}>
+        <SheetContent title={INFO[infoTopic].title} onClose={() => setInfoOpen(false)}>
+          <InfoBody topic={infoTopic} />
+        </SheetContent>
+      </Sheet>
+    </>
   )
 }

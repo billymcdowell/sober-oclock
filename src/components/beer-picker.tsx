@@ -1,22 +1,16 @@
-import { useRef, useState } from "react"
+import { useRef } from "react"
 import { ChevronDown } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
+import { Sheet, SheetContent } from "@/components/ui/sheet"
+import { useSheet } from "@/hooks/use-sheet"
 import { BEER_STYLES, BRAND_PREFIX, UK_BEERS, UK_BEERS_CHECKED, type Beer } from "@/lib/beers"
 import type { Strength } from "@/lib/drinks"
 
 /**
  * Picks a beer: a generic strength from the original calculator, or a UK brand.
- * A searchable sheet, since a select with 60 beers is a long scroll on a phone.
+ * A tall, searchable sheet, since a select with 60 beers is a long scroll on a phone.
  */
 export function BeerPicker({
   id,
@@ -30,7 +24,7 @@ export function BeerPicker({
   strengths: Strength[]
   onChange: (value: string) => void
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useSheet()
   const contentRef = useRef<HTMLDivElement>(null)
 
   const brand = value.startsWith(BRAND_PREFIX) ? UK_BEERS.find((b) => BRAND_PREFIX + b.id === value) : undefined
@@ -45,46 +39,44 @@ export function BeerPicker({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          id={id}
-          type="button"
-          variant="outline"
-          className="h-12 w-full justify-between gap-2 bg-input/30 px-3 font-normal dark:bg-input/30"
-        >
-          <span className="min-w-0 truncate text-left">
-            {current.name}
-            {current.detail ? <span className="text-muted-foreground">, {current.detail}</span> : null}
-          </span>
-          <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
-            <span className="tabular">{current.abv}%</span>
-            <ChevronDown className="icon-regular" aria-hidden="true" />
-          </span>
-        </Button>
-      </DialogTrigger>
-      <DialogContent
-        ref={contentRef}
-        className="inset-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-3 rounded-none px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-[min(42rem,85dvh)] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:pb-0"
-        onOpenAutoFocus={(event) => {
-          // On a phone, focusing the search box would raise the keyboard over half the list.
-          // Focus the sheet instead; tapping the search box still opens the keyboard.
-          if (window.matchMedia("(pointer: coarse)").matches) {
-            event.preventDefault()
-            contentRef.current?.focus()
-          }
-          requestAnimationFrame(() => {
-            contentRef.current?.querySelector("[data-checked=true]")?.scrollIntoView({ block: "center" })
-          })
-        }}
+    <>
+      <Button
+        id={id}
+        type="button"
+        variant="outline"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className="h-12 w-full justify-between gap-2 bg-well px-3 font-normal dark:bg-well dark:hover:border-foreground/70 dark:hover:bg-well"
       >
-        <DialogHeader className="pr-12">
-          <DialogTitle>Which beer?</DialogTitle>
-          <DialogDescription>
-            UK strengths, checked {UK_BEERS_CHECKED}. If yours differs, trust the can or pump clip and use Pour your
-            own.
-          </DialogDescription>
-        </DialogHeader>
+        <span className="min-w-0 truncate text-left">
+          {current.name}
+          {current.detail ? <span className="text-muted-foreground">, {current.detail}</span> : null}
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
+          <span className="tabular">{current.abv}%</span>
+          <ChevronDown className="icon-regular" aria-hidden="true" />
+        </span>
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent
+          ref={contentRef}
+          tall
+          title="Which beer?"
+          description={`UK strengths, checked ${UK_BEERS_CHECKED}. If yours differs, trust the can or pump clip and use Pour your own.`}
+          onClose={() => setOpen(false)}
+          bodyClassName="flex flex-col px-3 pb-0"
+          onOpenAutoFocus={(event) => {
+            // On a phone, focusing the search box would raise the keyboard over half the list.
+            // Focus the sheet instead; tapping the search box still opens the keyboard.
+            if (window.matchMedia("(pointer: coarse)").matches) {
+              event.preventDefault()
+              contentRef.current?.focus()
+            }
+            requestAnimationFrame(() => {
+              contentRef.current?.querySelector("[data-checked=true]")?.scrollIntoView({ block: "center" })
+            })
+          }}
+        >
         <Command className="min-h-0 flex-1 rounded-none! bg-transparent p-0" defaultValue={value} filter={matchBeer}>
           <CommandInput placeholder="Search beers" aria-label="Search beers" />
           <CommandList className="max-h-none min-h-0 flex-1 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -120,8 +112,9 @@ export function BeerPicker({
             ))}
           </CommandList>
         </Command>
-      </DialogContent>
-    </Dialog>
+        </SheetContent>
+      </Sheet>
+    </>
   )
 }
 
