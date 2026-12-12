@@ -14,7 +14,7 @@ import { useNow } from "@/hooks/use-now"
 import { usePersistentState } from "@/hooks/use-persistent-state"
 import { alcoholMlInDrinks, bodyWaterFor, calculate, elapsedBetween, elapsedTimeHours } from "@/lib/bac"
 import { drinkTitle, type LoggedDrink } from "@/lib/drinks"
-import { DEFAULT_PROFILE, newSession, profileHeightCm, profileWeightKg, type Profile, type Session } from "@/lib/state"
+import { DEFAULT_PROFILE, isStaleNight, newSession, profileHeightCm, profileWeightKg, type Profile, type Session } from "@/lib/state"
 import { formatClockAfter, minutesOfDay, parseClock, toClock } from "@/lib/time"
 
 const CHEERS = [
@@ -89,16 +89,31 @@ export default function App() {
 
   const addDrink = (drink: NewDrink) => {
     const logged: LoggedDrink = { ...drink, id: newId(), addedAt: Date.now() }
-    const firstOfNight = session.drinks.length === 0
+    const previous = session
+    const staleNight = isStaleNight(session.drinks)
+    const base = staleNight ? { ...newSession(now), timeMode: session.timeMode, startTouched: false } : session
+    const startMinute = staleNight ? realNow : nowMinutes
+    const firstOfNight = base.drinks.length === 0
     // Start the clock on the first drink, unless a start time was already set by hand.
-    const startClock = firstOfNight && session.timeMode === "clock" && !session.startTouched
-    patchSession({
-      drinks: [...session.drinks, logged],
-      ...(startClock ? { startTime: toClock(nowMinutes) } : {}),
+    const startClock = firstOfNight && base.timeMode === "clock" && !base.startTouched
+    setSession({
+      ...base,
+      drinks: [...base.drinks, logged],
+      ...(startClock ? { startTime: toClock(startMinute) } : {}),
     })
-    toast.success(`${drink.qty} × ${drinkTitle(drink)} added`, {
+    const title = `${drink.qty} × ${drinkTitle(drink)} added`
+    if (staleNight) {
+      toast.success(title, {
+        description: startClock
+          ? `New night, so last night's drinks are off the tab. Clock started at ${formatClockAfter(startMinute, 0)}.`
+          : "New night, so last night's drinks are off the tab.",
+        action: { label: "Undo", onClick: () => setSession(previous) },
+      })
+      return
+    }
+    toast.success(title, {
       description: startClock
-        ? `Clock started at ${formatClockAfter(nowMinutes, 0)}. ${CHEERS[0]}`
+        ? `Clock started at ${formatClockAfter(startMinute, 0)}. ${CHEERS[0]}`
         : CHEERS[Math.floor(Math.random() * CHEERS.length)],
     })
   }

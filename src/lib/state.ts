@@ -89,6 +89,19 @@ export interface Session {
   durationMinutes: string
 }
 
+/**
+ * Drinks this long after the last one start a new night. Otherwise tonight's
+ * drinks would count from last night's first drink and look burned off already.
+ */
+export const NEW_NIGHT_AFTER_MS = 12 * 60 * 60 * 1000
+
+/** Whether the drinks on the tab are from an earlier night. */
+export function isStaleNight(drinks: readonly Pick<LoggedDrink, "addedAt">[], now = Date.now()): boolean {
+  if (drinks.length === 0) return false
+  const lastAdded = Math.max(...drinks.map((d) => d.addedAt))
+  return now - lastAdded >= NEW_NIGHT_AFTER_MS
+}
+
 export function newSession(now = new Date()): Session {
   const clock = toClock(minutesOfDay(now))
   return {
