@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatDuration } from "@/lib/bac"
 import type { Session, TimeMode } from "@/lib/state"
+import { parseClock } from "@/lib/time"
 
 export function TimeCard({
   session,
@@ -21,6 +22,11 @@ export function TimeCard({
   nowClock: string
   elapsedMinutes: number
 }) {
+  const start = parseClock(session.startTime)
+  const now = parseClock(nowClock)
+  // A start later than now wraps to yesterday. Past 12 hours that's far more likely a slip than a long session.
+  const startsLater =
+    session.timeMode === "clock" && start !== null && now !== null && start > now && elapsedMinutes >= 12 * 60
   return (
     <Card>
       <CardHeader>
@@ -105,6 +111,11 @@ export function TimeCard({
             />
           </TabsContent>
         </Tabs>
+        {startsLater ? (
+          <p className="text-destructive" role="status">
+            Your first drink is set after the time now, so this counts from yesterday. Check both times.
+          </p>
+        ) : null}
         <p className="text-muted-foreground">
           {elapsedMinutes > 0 ? (
             <>
