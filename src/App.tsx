@@ -1,4 +1,4 @@
-import { useCallback } from "react"
+import { useCallback, useEffect } from "react"
 import { RotateCcw } from "lucide-react"
 import { toast } from "sonner"
 
@@ -12,10 +12,13 @@ import { TimeCard } from "@/components/time-card"
 import { Button } from "@/components/ui/button"
 import { useNow } from "@/hooks/use-now"
 import { usePersistentState } from "@/hooks/use-persistent-state"
-import { alcoholMlInDrinks, bodyWaterFor, calculate, elapsedBetween, elapsedTimeHours } from "@/lib/bac"
+import { alcoholMlInDrinks, bodyWaterFor, calculate, elapsedBetween, elapsedTimeHours, formatDuration } from "@/lib/bac"
 import { drinkTitle, withDrink, type LoggedDrink } from "@/lib/drinks"
 import { DEFAULT_PROFILE, isStaleNight, newSession, profileHeightCm, profileWeightKg, type Profile, type Session } from "@/lib/state"
 import { formatClockAfter, minutesOfDay, parseClock, toClock } from "@/lib/time"
+import { TIERS } from "@/lib/tiers"
+
+const DEFAULT_TITLE = document.title
 
 const CHEERS = [
   "Cheers!",
@@ -83,6 +86,17 @@ export default function App() {
   const rawIngestedMl = alcoholMlInDrinks(session.drinks)
   const bodyWaterMl = bodyWaterFor(drinker)
   const hasDrinks = rawIngestedMl !== 0
+
+  // The answer in the tab title, so it shows in the tab switcher too.
+  const resultTitle =
+    hasDrinks && result.bac !== null && result.tier !== null
+      ? `${result.bac.toFixed(3)}% · ${
+          result.minutesToLimit! > 0 ? `Drive in ${formatDuration(result.minutesToLimit!)}` : TIERS[result.tier].label
+        }`
+      : null
+  useEffect(() => {
+    document.title = resultTitle ? `${resultTitle} · Sober O'Clock` : DEFAULT_TITLE
+  }, [resultTitle])
 
   // Drinks
   const setDrinks = (drinks: LoggedDrink[]) => patchSession({ drinks })
