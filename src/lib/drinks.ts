@@ -135,6 +135,21 @@ export interface LoggedDrink {
   addedAt: number
 }
 
+const sameDrink = (a: LoggedDrink, b: LoggedDrink) =>
+  a.typeId === b.typeId &&
+  a.name === b.name &&
+  a.vessel === b.vessel &&
+  a.brand === b.brand &&
+  a.volumeMl === b.volumeMl &&
+  a.abv === b.abv
+
+/** The tab with `drink` added, as one more of a drink already on it where there is one. */
+export function withDrink(drinks: readonly LoggedDrink[], drink: LoggedDrink): LoggedDrink[] {
+  const match = drinks.find((d) => sameDrink(d, drink))
+  if (!match) return [...drinks, drink]
+  return drinks.map((d) => (d === match ? { ...d, qty: d.qty + drink.qty, addedAt: drink.addedAt } : d))
+}
+
 export function describeDrink(drink: LoggedDrink): string {
   return `${drink.qty} × ${formatNumber(drink.volumeMl)} mL ${drink.vessel} of ${drink.name}`
 }

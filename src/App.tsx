@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { useNow } from "@/hooks/use-now"
 import { usePersistentState } from "@/hooks/use-persistent-state"
 import { alcoholMlInDrinks, bodyWaterFor, calculate, elapsedBetween, elapsedTimeHours } from "@/lib/bac"
-import { drinkTitle, type LoggedDrink } from "@/lib/drinks"
+import { drinkTitle, withDrink, type LoggedDrink } from "@/lib/drinks"
 import { DEFAULT_PROFILE, isStaleNight, newSession, profileHeightCm, profileWeightKg, type Profile, type Session } from "@/lib/state"
 import { formatClockAfter, minutesOfDay, parseClock, toClock } from "@/lib/time"
 
@@ -98,7 +98,7 @@ export default function App() {
     const startClock = firstOfNight && base.timeMode === "clock" && !base.startTouched
     setSession({
       ...base,
-      drinks: [...base.drinks, logged],
+      drinks: withDrink(base.drinks, logged),
       ...(startClock ? { startTime: toClock(startMinute) } : {}),
     })
     const title = `${drink.qty} × ${drinkTitle(drink)} added`
