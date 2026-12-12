@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { usePersistentState } from "@/hooks/use-persistent-state"
-import { calcIngestedMl, STANDARD_DRINK_ML } from "@/lib/bac"
+import { calcIngestedMl, STANDARD_DRINK_ML, type DrinkAmount } from "@/lib/bac"
 import { beerLabel, BRAND_PREFIX, UK_BEERS } from "@/lib/beers"
 import {
   DRINK_TYPES,
@@ -52,12 +52,15 @@ const drinkLabel = drinkTitle
 export function DrinksCard({
   drinks,
   onAdd,
+  forecast,
   onRemove,
   onBump,
   onClear,
 }: {
   drinks: LoggedDrink[]
   onAdd: (drink: NewDrink) => void
+  /** What adding this drink would do to the countdown, in a few words. */
+  forecast: (drink: DrinkAmount) => string | null
   onRemove: (id: string) => void
   onBump: (id: string) => void
   onClear: () => void
@@ -79,10 +82,10 @@ export function DrinksCard({
             <TabsTrigger value="custom">Pour your own</TabsTrigger>
           </TabsList>
           <TabsContent value="menu">
-            <MenuForm onAdd={onAdd} />
+            <MenuForm onAdd={onAdd} forecast={forecast} />
           </TabsContent>
           <TabsContent value="custom">
-            <CustomForm onAdd={onAdd} />
+            <CustomForm onAdd={onAdd} forecast={forecast} />
           </TabsContent>
         </Tabs>
         <DrinkList drinks={drinks} onRemove={onRemove} onBump={onBump} onClear={onClear} />
@@ -103,7 +106,9 @@ const firstPick = (id: DrinkTypeId): MenuPick => {
   return { typeId: type.id, strengthId: type.strengths[0].id, vesselId: type.vessels[0].id }
 }
 
-function MenuForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
+type FormProps = { onAdd: (drink: NewDrink) => void; forecast: (drink: DrinkAmount) => string | null }
+
+function MenuForm({ onAdd, forecast }: FormProps) {
   const [saved, setPick] = usePersistentState<MenuPick>("sober-oclock:menu", () => firstPick("beer"))
   const pick = typeof saved?.strengthId === "string" ? saved : firstPick("beer")
   const type = drinkType(pick.typeId)
@@ -193,12 +198,12 @@ function MenuForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
         </div>
       </div>
 
-      <AddRow qty={qty} onQty={setQty} std={std} />
+      <AddRow qty={qty} onQty={setQty} std={std} note={forecast({ qty, volumeMl: vessel.volumeMl, abv: strength.abv })} />
     </form>
   )
 }
 
-function CustomForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
+function CustomForm({ onAdd, forecast }: FormProps) {
   const [name, setName] = useState("")
   const [abv, setAbv] = useState("")
   const [volume, setVolume] = useState("")
@@ -300,16 +305,32 @@ function CustomForm({ onAdd }: { onAdd: (drink: NewDrink) => void }) {
           ) : null}
         </div>
       </div>
-      <AddRow qty={qty} onQty={setQty} std={std} />
+      <AddRow qty={qty} onQty={setQty} std={std} note={std > 0 ? forecast({ qty, volumeMl, abv: abvNum }) : null} />
     </form>
   )
 }
 
-function AddRow({ qty, onQty, std }: { qty: number; onQty: (qty: number) => void; std: number }) {
+function AddRow({
+  qty,
+  onQty,
+  std,
+  note,
+}: {
+  qty: number
+  onQty: (qty: number) => void
+  std: number
+  note: string | null
+}) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
-      <p className="text-muted-foreground tabular" aria-live="polite">
+      <p className="text-muted-foreground tabular text-pretty" aria-live="polite">
         {std > 0 ? `${formatNumber(std)} standard ${std === 1 ? "drink" : "drinks"}` : "Fill in the strength and size"}
+        {note ? (
+          <>
+            {" · "}
+            <span className="whitespace-nowrap">{note}</span>
+          </>
+        ) : null}
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <Stepper value={qty} onChange={onQty} label="How many" />

@@ -12,7 +12,16 @@ import { TimeCard } from "@/components/time-card"
 import { Button } from "@/components/ui/button"
 import { useNow } from "@/hooks/use-now"
 import { usePersistentState } from "@/hooks/use-persistent-state"
-import { alcoholMlInDrinks, bodyWaterFor, calculate, elapsedBetween, elapsedTimeHours, formatDuration } from "@/lib/bac"
+import {
+  alcoholMlInDrinks,
+  bodyWaterFor,
+  calculate,
+  DRIVING_LIMIT,
+  elapsedBetween,
+  elapsedTimeHours,
+  formatDuration,
+  type DrinkAmount,
+} from "@/lib/bac"
 import { drinkTitle, withDrink, type LoggedDrink } from "@/lib/drinks"
 import { DEFAULT_PROFILE, isStaleNight, newSession, profileHeightCm, profileWeightKg, type Profile, type Session } from "@/lib/state"
 import { formatClockAfter, minutesOfDay, parseClock, toClock } from "@/lib/time"
@@ -99,6 +108,20 @@ export default function App() {
   }, [resultTitle])
 
   // Drinks
+  const forecast = (extra: DrinkAmount) => {
+    // Adding to an old night starts a new one, from now.
+    const stale = isStaleNight(session.drinks)
+    const after = calculate({
+      ...drinker,
+      elapsedHours: stale ? 0 : elapsedHoursField,
+      elapsedMinutes: stale ? 0 : elapsedMinutesField,
+      drinks: [...(stale ? [] : session.drinks), extra],
+    })
+    if (after.minutesToLimit === null) return null
+    if (after.minutesToLimit === 0) return `You'd stay under ${DRIVING_LIMIT}%`
+    return `Drive from around ${formatClockAfter(stale ? realNow : referenceNow, after.minutesToLimit)}`
+  }
+
   const setDrinks = (drinks: LoggedDrink[]) => patchSession({ drinks })
 
   const addDrink = (drink: NewDrink) => {
@@ -196,6 +219,7 @@ export default function App() {
           <DrinksCard
             drinks={session.drinks}
             onAdd={addDrink}
+            forecast={forecast}
             onRemove={removeDrink}
             onBump={bumpDrink}
             onClear={clearDrinks}
