@@ -113,7 +113,10 @@ export function TimeCard({
               {session.timeMode === "clock" && session.live ? ", and counting." : "."}
             </>
           ) : (
-            <>Just getting started. Set when you had your first drink.</>
+            <>
+              Just getting started.{" "}
+              {session.timeMode === "clock" ? "Set when you had your first drink." : "Set how long you've been drinking."}
+            </>
           )}
         </p>
       </CardContent>
