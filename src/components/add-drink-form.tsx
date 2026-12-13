@@ -3,11 +3,12 @@ import { Beer, CupSoda, FlaskConical, Martini, Plus, Wine } from "lucide-react"
 
 import { BeerPicker } from "@/components/beer-picker"
 import { NumberField, Stepper } from "@/components/field"
+import { SegmentedTabsList } from "@/components/segmented-tabs"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { usePersistentState } from "@/hooks/use-persistent-state"
 import type { DrinkAmount } from "@/lib/bac"
@@ -54,10 +55,13 @@ export function AddDrinkForm({
   const [tab, setTab] = useState("menu")
   return (
     <Tabs value={tab} onValueChange={setTab} className="min-w-0 gap-5">
-      <TabsList className="w-full">
-        <TabsTrigger value="menu">Standard</TabsTrigger>
-        <TabsTrigger value="custom">Pour your own</TabsTrigger>
-      </TabsList>
+      <SegmentedTabsList
+        value={tab}
+        items={[
+          { value: "menu", label: "Standard" },
+          { value: "custom", label: "Pour your own" },
+        ]}
+      />
       <TabsContent value="menu">
         <MenuForm onAdd={onAdd} forecast={forecast} />
       </TabsContent>
@@ -127,7 +131,7 @@ function MenuForm({ onAdd, forecast }: FormProps) {
           <ToggleGroupItem
             key={t.id}
             value={t.id}
-            className="h-auto! min-h-18 flex-col gap-1.5 px-1 py-2.5 leading-tight whitespace-normal [&_svg]:size-6!"
+            className="h-auto! min-h-18 flex-col gap-1.5 px-1 py-2.5 leading-tight whitespace-normal active:scale-[0.97] [&_svg]:size-6!"
           >
             <DrinkIcon typeId={t.id} />
             {t.name}

@@ -8,6 +8,10 @@ import { cn } from "@/lib/utils"
 /** Drag this far down, or flick faster than this, and the sheet closes. */
 const CLOSE_DISTANCE = 120
 const CLOSE_SPEED = 0.5 // px per ms
+/** A finger held still this long before lifting has stopped flicking. */
+const FLICK_WINDOW = 100 // ms
+/** Pulled up, the sheet gives a little, then less and less, and never passes this. */
+const STRETCH = 40 // px
 
 /** A sheet that slides up from the bottom, on Radix Dialog. */
 function Sheet(props: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -45,7 +49,7 @@ function SheetContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
         data-slot="sheet-overlay"
-        className="fixed inset-0 z-50 bg-black/60 duration-300 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+        className="fixed inset-0 z-50 bg-black/60 duration-300 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-200"
       />
       <DialogPrimitive.Content
         data-slot="sheet-content"
@@ -70,7 +74,8 @@ function SheetContent({
         }}
         className={cn(
           "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)] w-full max-w-lg flex-col rounded-t-[1.75rem] bg-card text-card-foreground shadow-[0_-16px_48px_-12px_rgb(0_0_0/0.6)] outline-none",
-          "duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] data-open:animate-in data-open:slide-in-from-bottom data-closed:animate-out data-closed:slide-out-to-bottom data-closed:duration-200 data-closed:ease-in",
+          // One curve both ways: it starts fast, so a sheet flicked away keeps the flick's speed.
+          "duration-300 ease-drawer data-open:animate-in data-open:slide-in-from-bottom data-closed:animate-out data-closed:slide-out-to-bottom data-closed:duration-200",
           tall && "h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)]",
           className,
         )}
@@ -127,15 +132,17 @@ function useDragToClose(sheetRef: React.RefObject<HTMLDivElement | null>, onClos
     const sheet = sheetRef.current
     if (!sheet) return
     sheet.style.transition = "none"
-    // Pulling up stretches a little, then stops.
-    sheet.style.transform = `translate3d(0, ${y > 0 ? y : y / 6}px, 0)`
+    // Pulling up meets more resistance the further it goes, like a rubber band.
+    const offset = y > 0 ? y : -STRETCH * (1 - 1 / (1 - y / (STRETCH * 2.5)))
+    sheet.style.transform = `translate3d(0, ${offset}px, 0)`
   }
 
-  const release = (dy: number) => {
+  const release = (dy: number, time: number) => {
     const sheet = sheetRef.current
     start.current = null
     if (!sheet) return
-    if (dy > CLOSE_DISTANCE || (dy > 24 && last.current.v > CLOSE_SPEED)) {
+    const speed = time - last.current.t < FLICK_WINDOW ? last.current.v : 0
+    if (dy > CLOSE_DISTANCE || (dy > 24 && speed > CLOSE_SPEED)) {
       // The exit animation starts from where the sheet is now.
       sheet.style.transition = ""
       onClose()
@@ -147,6 +154,8 @@ function useDragToClose(sheetRef: React.RefObject<HTMLDivElement | null>, onClos
 
   return {
     onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => {
+      // A second finger mid-drag would make the sheet jump to it.
+      if (start.current) return
       if (event.button !== 0 || (event.target as Element).closest("button, a, input")) return
       event.currentTarget.setPointerCapture(event.pointerId)
       start.current = { y: event.clientY, t: event.timeStamp, id: event.pointerId }
@@ -160,10 +169,10 @@ function useDragToClose(sheetRef: React.RefObject<HTMLDivElement | null>, onClos
     },
     onPointerUp: (event: React.PointerEvent<HTMLDivElement>) => {
       if (!start.current || event.pointerId !== start.current.id) return
-      release(event.clientY - start.current.y)
+      release(event.clientY - start.current.y, event.timeStamp)
     },
-    onPointerCancel: () => {
-      if (start.current) release(0)
+    onPointerCancel: (event: React.PointerEvent<HTMLDivElement>) => {
+      if (start.current && event.pointerId === start.current.id) release(0, event.timeStamp)
     },
   }
 }

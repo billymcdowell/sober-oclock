@@ -5,6 +5,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Stronger curves than Tailwind's own, so motion starts the moment you touch
+   it. ease-out for presses and things arriving, ease-in-out for something
+   sliding across the screen, ease-drawer for sheets (the iOS sheet curve). */
+@theme {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 @theme inline {
     /* One family, drawn for low-vision readers: it holds up for tired eyes at 2 a.m. */
     --font-heading: var(--font-sans);
@@ -177,9 +186,10 @@
   50% { transform: rotate(4deg); }
 }
 
+/* Fades a ring drawn once, rather than animating the shadow, which repaints every frame. */
 @keyframes alarm {
-  0%, 100% { box-shadow: 0 0 0 0 oklch(0.66 0.23 25 / 0%); }
-  50% { box-shadow: 0 0 0 6px oklch(0.66 0.23 25 / 25%); }
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -187,5 +197,17 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  /* Less motion, not none: a sheet that pops in with no transition reads as a
+     glitch, so sheets fade in place instead of sliding. */
+  [data-slot="sheet-content"] {
+    --tw-enter-translate-y: 0;
+    --tw-exit-translate-y: 0;
+    --tw-enter-opacity: 0;
+    --tw-exit-opacity: 0;
+    animation-duration: 200ms !important;
+  }
+  [data-slot="sheet-overlay"] {
+    animation-duration: 200ms !important;
   }
 }

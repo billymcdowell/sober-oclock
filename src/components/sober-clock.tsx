@@ -9,6 +9,8 @@ const FACE = 82 // radius of the face the beer fills
 const RING = 92 // radius of the ring the wait is drawn on
 const BOTTOM = C + FACE
 const SURFACE_MAX = C - FACE + 14 // highest the beer sits, leaving room for foam
+/** The beer, the arc and its dot all move on this, so they arrive together. */
+const FILL_TRANSITION = "900ms cubic-bezier(0.22, 1, 0.36, 1)"
 
 const levelFor = (bac: number) => {
   const fraction = Math.min(Math.max(bac / FULL_AT, 0), 1)
@@ -56,7 +58,6 @@ export function SoberClock({
   const minuteAngle = (((nowMinutesOfDay % 60) + 60) % 60) * 6
   // The ring is 720 minutes round, so the arc's length is the wait itself.
   const wait = Math.min(Math.max(minutesToLimit, 0), 720)
-  const driveAt = polar(RING, nowAngle + (wait / 720) * 360)
 
   const hand = (length: number, degrees: number) => {
     const tip = polar(length, degrees)
@@ -92,7 +93,7 @@ export function SoberClock({
           pathLength={720}
           strokeDasharray={`${wait} 720`}
           transform={`rotate(${nowAngle - 90} ${C} ${C})`}
-          style={{ transition: "stroke-dasharray 900ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+          style={{ transition: `stroke-dasharray ${FILL_TRANSITION}` }}
         />
         {/* Hour marks, cut through the ring */}
         {Array.from({ length: 12 }, (_, i) => {
@@ -117,7 +118,7 @@ export function SoberClock({
           <g
             style={{
               transform: `translateY(${level}px)`,
-              transition: "transform 900ms cubic-bezier(0.22, 1, 0.36, 1)",
+              transition: `transform ${FILL_TRANSITION}`,
             }}
           >
             <rect x="0" y="0" width="200" height="200" fill="url(#clock-beer)" />
@@ -163,10 +164,21 @@ export function SoberClock({
         </g>
         <circle cx={C} cy={C} r="7" fill="var(--foam)" stroke="var(--well)" strokeWidth="2" />
 
-        {/* Where the wait ends */}
-        {wait > 0 && wait < 720 ? (
-          <circle cx={driveAt.x} cy={driveAt.y} r="7.5" fill="var(--foam)" stroke="var(--card)" strokeWidth="3" />
-        ) : null}
+        {/* Where the wait ends. Turned like the arc, now and then the wait, with the
+            arc's timing, so the dot rides the end of the arc as it grows. Always
+            drawn, so the first drink sends it out from now rather than popping in. */}
+        <g transform={`rotate(${nowAngle} ${C} ${C})`}>
+          <g
+            style={{
+              transform: `rotate(${(wait / 720) * 360}deg)`,
+              transformOrigin: `${C}px ${C}px`,
+              opacity: wait > 0 && wait < 720 ? 1 : 0,
+              transition: `transform ${FILL_TRANSITION}, opacity 200ms ease`,
+            }}
+          >
+            <circle cx={C} cy={C - RING} r="7.5" fill="var(--foam)" stroke="var(--card)" strokeWidth="3" />
+          </g>
+        </g>
       </svg>
       {/* The line's label, as real 16px text */}
       <span

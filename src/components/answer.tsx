@@ -26,8 +26,9 @@ export function Answer(props: AnswerProps & { children?: React.ReactNode }) {
       {severe ? (
         <p
           className={cn(
-            "flex items-start gap-3 rounded-2xl bg-destructive/15 px-4 py-3.5 text-lg font-semibold text-pretty",
-            tier === "deadly" && "motion-safe:animate-[alarm_1.6s_ease-in-out_infinite]",
+            "relative flex items-start gap-3 rounded-2xl bg-destructive/15 px-4 py-3.5 text-lg font-semibold text-pretty",
+            tier === "deadly" &&
+              "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-0 after:shadow-[0_0_0_6px_oklch(0.66_0.23_25/25%)] motion-safe:after:animate-[alarm_1.6s_ease-in-out_infinite]",
           )}
         >
           <Siren className="mt-0.5 size-6 shrink-0 text-destructive" aria-hidden="true" />

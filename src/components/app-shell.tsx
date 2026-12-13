@@ -160,7 +160,7 @@ export function AppShell({
               aria-haspopup="dialog"
               className="group flex w-full touch-manipulation flex-col items-center gap-1 pt-2.5 pb-2 outline-none select-none"
             >
-              <span className="grid h-8 w-14 place-items-center rounded-full bg-primary text-primary-foreground transition-transform duration-150 group-hover:bg-[color-mix(in_oklch,var(--primary),white_14%)] group-focus-visible:ring-3 group-focus-visible:ring-ring/60 group-active:scale-90">
+              <span className="grid h-8 w-14 place-items-center rounded-full bg-primary text-primary-foreground transition-[scale,background-color] duration-150 ease-out group-hover:bg-[color-mix(in_oklch,var(--primary),white_14%)] group-focus-visible:ring-3 group-focus-visible:ring-ring/60 group-active:scale-95">
                 <Plus className="size-6" strokeWidth={2.5} aria-hidden="true" />
               </span>
               <span className="text-base leading-tight font-bold text-primary">Add</span>
@@ -187,20 +187,27 @@ function Tab({ screen, on, onClick }: { screen: Screen; on: boolean; onClick: ()
         className="group flex w-full touch-manipulation flex-col items-center gap-1 pt-2.5 pb-2 outline-none select-none"
       >
         <span className="relative grid h-8 w-14 place-items-center rounded-full group-focus-visible:ring-3 group-focus-visible:ring-ring/60">
-          {/* The foam pill grows in under the tab that's open. */}
+          {/* The foam pill grows in under the tab that's open. Tabs change tens of
+              times a night, so it's quick, and the icon and label change with it.
+              Tailwind's scale-x sets the scale property, not transform. */}
           <span
             aria-hidden="true"
             className={cn(
-              "absolute inset-0 rounded-full bg-foreground transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)]",
+              "absolute inset-0 rounded-full bg-foreground transition-[scale,opacity] duration-200 ease-out",
               on ? "scale-x-100 opacity-100" : "scale-x-50 opacity-0 group-hover:scale-x-100 group-hover:bg-muted group-hover:opacity-100",
             )}
           />
           <Icon
-            className={cn("relative size-5.5 transition-colors duration-200", on ? "text-background" : "text-muted-foreground")}
+            className={cn("relative size-5.5 transition-colors duration-200 ease-out", on ? "text-background" : "text-muted-foreground")}
             aria-hidden="true"
           />
         </span>
-        <span className={cn("text-base leading-tight font-semibold", on ? "text-foreground" : "text-muted-foreground")}>
+        <span
+          className={cn(
+            "text-base leading-tight font-semibold transition-colors duration-200 ease-out",
+            on ? "text-foreground" : "text-muted-foreground",
+          )}
+        >
           {screen.label}
         </span>
       </button>

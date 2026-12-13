@@ -1,8 +1,9 @@
 import { NumberField } from "@/components/field"
+import { SegmentedTabsList } from "@/components/segmented-tabs"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { formatDuration } from "@/lib/bac"
 import type { Session, TimeMode } from "@/lib/state"
 import { parseClock } from "@/lib/time"
@@ -32,10 +33,13 @@ export function TimeForm({
         onValueChange={(timeMode) => onChange({ timeMode: timeMode as TimeMode })}
         className="min-w-0 gap-4"
       >
-        <TabsList className="w-full">
-          <TabsTrigger value="clock">By the clock</TabsTrigger>
-          <TabsTrigger value="duration">Time spent</TabsTrigger>
-        </TabsList>
+        <SegmentedTabsList
+          value={session.timeMode}
+          items={[
+            { value: "clock", label: "By the clock" },
+            { value: "duration", label: "Time spent" },
+          ]}
+        />
         <TabsContent value="clock" className="grid gap-4">
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
