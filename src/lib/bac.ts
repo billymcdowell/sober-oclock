@@ -26,8 +26,14 @@ export const STANDARD_DRINK_ML = STANDARD_DRINK_G / ALCOHOL_SPECIFIC_GRAVITY
 export const METABOLIC_REMOVAL_RATE_MLPH =
   METABOLIC_REMOVAL_RATE_GPH / ALCOHOL_SPECIFIC_GRAVITY
 
-/** The BAC the original counts down to. */
-export const DRIVING_LIMIT = 0.05
+/** The BAC the original counts down to, used only to check parity with it. */
+export const RUPISSED_LIMIT = 0.05
+
+/**
+ * The BAC this app counts down to: the UK limit of 80 mg per 100 mL of blood,
+ * or 35 µg per 100 mL of breath, in England, Wales and Northern Ireland.
+ */
+export const DRIVING_LIMIT = 0.08
 
 export type Sex = "m" | "f"
 
@@ -74,7 +80,7 @@ export interface BacResult {
   remainingMl: number | null
   /** Blood alcohol as a percentage, rounded to 3 decimals. Null when the details are incomplete. */
   bac: number | null
-  /** Minutes until the BAC is down to 0.05%. Null when the details are incomplete. */
+  /** Minutes until the BAC is down to the limit. Null when the details are incomplete. */
   minutesToLimit: number | null
   tier: Tier | null
 }
@@ -131,14 +137,18 @@ export function calcMinutesFromBac(bac: number, bodyWaterMl: number): number {
   return Math.ceil((alcoholMl * 60) / METABOLIC_REMOVAL_RATE_MLPH)
 }
 
-export function tierFor(bac: number): Tier {
+/**
+ * The status band. The three bands round the limit move with it; at the
+ * original's 0.05% they are its bands exactly.
+ */
+export function tierFor(bac: number, limit = DRIVING_LIMIT): Tier {
   if (bac > 0.35) return "deadly"
   if (bac > 0.26) return "stupor"
   if (bac > 0.19) return "blurry"
   if (bac > 0.12) return "sloppy"
-  if (bac > 0.07) return "taxi"
-  if (bac > 0.05) return "wait"
-  if (bac > 0.035) return "lastCall"
+  if (bac > Math.round((limit + 0.02) * 1000) / 1000) return "taxi"
+  if (bac > limit) return "wait"
+  if (bac > Math.round((limit - 0.015) * 1000) / 1000) return "lastCall"
   if (bac > 0.005) return "mellow"
   return "sober"
 }
@@ -157,7 +167,7 @@ export function bodyWaterFor(input: Pick<BacInput, "age" | "sex" | "height" | "w
   return calcBodyWater(height, weight, age, input.sex === "f" ? "f" : "m")
 }
 
-export function calculate(input: BacInput): BacResult {
+export function calculate(input: BacInput, limit = DRIVING_LIMIT): BacResult {
   let incompleteBio = false
 
   const age = int(input.age)
@@ -194,7 +204,7 @@ export function calculate(input: BacInput): BacResult {
 
     remainingMl = Math.round(remaining * 100) / 100
     bac = Math.round(rawBac * 1000) / 1000
-    minutesToLimit = calcMinutesFromBac(bac - DRIVING_LIMIT, bodyWaterMl)
+    minutesToLimit = calcMinutesFromBac(bac - limit, bodyWaterMl)
   }
 
   return {
@@ -204,7 +214,7 @@ export function calculate(input: BacInput): BacResult {
     remainingMl,
     bac,
     minutesToLimit,
-    tier: bac === null ? null : tierFor(bac),
+    tier: bac === null ? null : tierFor(bac, limit),
   }
 }
 

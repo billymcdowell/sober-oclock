@@ -10,8 +10,8 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = { measure: "blood" }
 
 /**
- * The blood-to-breath ratio UK law uses: 80 mg per 100 mL of blood matches
- * 35 µg per 100 mL of breath, and 50 mg matches 22 µg.
+ * The blood-to-breath ratio UK law uses: the limit of 80 mg per 100 mL of
+ * blood matches 35 µg per 100 mL of breath.
  */
 export const BLOOD_BREATH_RATIO = 2300
 
@@ -21,22 +21,22 @@ export const breathFromBac = (bac: number) => (bac * 1_000_000) / BLOOD_BREATH_R
 /** The reading in the chosen measure: BAC % as is, or µg per 100 mL of breath. */
 export const reading = (bac: number, measure: Measure) => (measure === "breath" ? breathFromBac(bac) : bac)
 
-/** The number, at its usual precision: 0.052 for blood, 22.6 for breath. */
+/** The number, at its usual precision: 0.082 for blood, 35.7 for breath. */
 export const formatReading = (bac: number, measure: Measure) =>
   measure === "breath" ? breathFromBac(bac).toFixed(1) : bac.toFixed(3)
 
 /** The unit shown after the number. */
 export const unitFor = (measure: Measure) => (measure === "breath" ? "µg" : "%")
 
-/** The number with its unit: "0.052%" or "22.6 µg". */
+/** The number with its unit: "0.082%" or "35.7 µg". */
 export const withUnit = (bac: number, measure: Measure) =>
   measure === "breath" ? `${formatReading(bac, measure)} µg` : `${formatReading(bac, measure)}%`
 
-/** The limit as a bare number: 0.05, or 22 (21.7 µg rounds to the legal 22). */
+/** The limit as a bare number: 0.08, or 35 (34.8 µg rounds to the legal 35). */
 export const limitNumber = (measure: Measure) =>
   measure === "breath" ? String(Math.round(breathFromBac(DRIVING_LIMIT))) : String(DRIVING_LIMIT)
 
-/** The limit as it's said: "0.05%" or "22 µg". */
+/** The limit as it's said: "0.08%" or "35 µg". */
 export const limitText = (measure: Measure) =>
   measure === "breath" ? `${limitNumber(measure)} µg` : `${limitNumber(measure)}%`
 

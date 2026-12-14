@@ -42,12 +42,12 @@ export function InfoBody({ topic }: { topic: InfoTopic }) {
             <Formula>BAC % = 100 × (alcohol left × 0.79) ÷ (body water ÷ 0.8157)</Formula>
             Blood is 81.57% water. The result is rounded to three decimals.
             <span className="mt-1.5 block">
-              Set to breath, it's shown in µg per 100 mL of breath, at the 2,300 to 1 ratio UK law uses, so 0.05% is
-              22 µg.
+              Set to breath, it's shown in µg per 100 mL of breath, at the 2,300 to 1 ratio UK law uses, so 0.08% is
+              35 µg.
             </span>
           </Step>
-          <Step n={6} title="Count down to 0.05%">
-            The alcohol above 0.05%, burned at 10 mL an hour, rounded up to the next minute.
+          <Step n={6} title="Count down to 0.08%">
+            The alcohol above 0.08%, burned at 10 mL an hour, rounded up to the next minute.
           </Step>
         </ol>
       )
@@ -59,8 +59,8 @@ export function InfoBody({ topic }: { topic: InfoTopic }) {
             people with the same numbers can be very different.
           </p>
           <p>
-            0.05% is the full-licence limit in Australia, Scotland and much of Europe. Learner, provisional and
-            professional drivers often have a limit of zero, and some countries use 0.08% or 0.02%.
+            This counts down to the limit in England, Wales and Northern Ireland: 80 mg per 100 mL of blood (0.08%),
+            or 35 µg per 100 mL of breath. Scotland's is lower, at 50 mg or 22 µg, so don't use this there.
           </p>
         </div>
       )

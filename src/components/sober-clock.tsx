@@ -27,7 +27,7 @@ const polar = (radius: number, degrees: number) => {
 const hourAngle = (minutesOfDay: number) => ((((minutesOfDay % 720) + 720) % 720) / 720) * 360
 
 /**
- * The logo, working: a clock face filled with beer to the BAC, the 0.05% line
+ * The logo, working: a clock face filled with beer to the BAC, the limit line
  * marked across it, its hands at the time now, and an arc on the rim from now
  * to the time you're back under the limit. Purely a picture: every number it
  * shows is written out as text beside it.
@@ -44,7 +44,7 @@ export function SoberClock({
   nowMinutesOfDay: number
   /** Minutes until under the limit, or 0 when already under. */
   minutesToLimit: number
-  /** The limit as it's marked on the line, such as 0.05 or 22. */
+  /** The limit as it's marked on the line, such as 0.08 or 35. */
   limitLabel: string
   tipsy?: boolean
   className?: string

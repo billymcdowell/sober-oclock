@@ -1,7 +1,7 @@
 # Sober O'Clock
 
-A blood alcohol calculator that tells you how long until you're under 0.05%
-and good to drive. Built with React, Vite, Tailwind CSS and shadcn/ui.
+A blood alcohol calculator that tells you how long until you're under the UK
+drink-drive limit (0.08%, or 35 µg in breath) and good to drive. Built with React, Vite, Tailwind CSS and shadcn/ui.
 
 **Live:** https://billymcdowell.github.io/sober-oclock/
 
@@ -23,12 +23,13 @@ and good to drive. Built with React, Vite, Tailwind CSS and shadcn/ui.
   rechecking now and then.
 - Track by the clock, with "time now" following the real time, or type the
   hours and minutes.
-- See your BAC, a countdown to 0.05% with the clock time you get there, when
+- See your BAC, a countdown to 0.08% with the clock time you get there, when
   you're back to zero, and a chart of the night.
 - Show it all in breath instead of blood, under Settings on the You screen.
   Breath is in µg per 100 mL, at the 2,300 to 1 ratio UK law uses, so the
-  0.05% limit reads as 22 µg (`src/lib/measure.ts`). The engine still works in
-  BAC, so parity with rupissed.com is untouched.
+  0.08% limit reads as 35 µg (`src/lib/measure.ts`).
+- The limit is the one for England, Wales and Northern Ireland. Scotland's is
+  lower (0.05%, 22 µg), and the app says so.
 - Install it to your home screen and it works like an app: four screens you
   swipe between or pick from the tab bar, and sheets that slide up when you
   tap a drink, the time or your details. The back button closes a sheet.
@@ -58,7 +59,7 @@ floating-point operations.
    below zero.
 4. BAC % = 100 × (alcohol left × 0.79) ÷ (body water ÷ 0.8157), rounded to
    three decimals.
-5. Time to 0.05% = the alcohol above 0.05%, at 10 mL an hour, rounded up to the
+5. Time to the limit = the alcohol above it, at 10 mL an hour, rounded up to the
    minute.
 
 Quirks kept so the results match the original:
@@ -69,13 +70,16 @@ Quirks kept so the results match the original:
 - The countdown uses the BAC after it's rounded.
 - The model counts every drink as drunk at the first drink, so BAC only falls.
 
-The status lines use the original's nine BAC bands with new words.
+The status lines use the original's nine BAC bands with new words. The original
+counts down to 0.05%; this app uses the UK's 0.08% and moves the three bands
+around the limit up with it.
 
 ## Checking it against the original
 
 `src/lib/bac.parity.test.ts` runs the engine against 4,000 cases captured from
 the live site and checks every displayed value: alcohol drunk, standard drinks,
-alcohol left, BAC, status band and time to 0.05%. To capture a fresh set:
+alcohol left, BAC, status band and time to 0.05%, with the engine set to the
+original's 0.05% limit. To capture a fresh set:
 
 ```bash
 CHROMIUM_PATH=/path/to/chrome npm run capture-reference

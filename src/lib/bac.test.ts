@@ -5,6 +5,7 @@ import {
   calculate,
   elapsedBetween,
   formatDuration,
+  RUPISSED_LIMIT,
   STANDARD_DRINK_ML,
   tierFor,
 } from "./bac"
@@ -22,8 +23,13 @@ describe("calculate", () => {
     // Body water: 0.1074*180 - 0.09516*30 + 0.3362*80 + 2.447 = 45.8202 L
     expect(calcBodyWater(180, 80, 30, "m")).toBeCloseTo(45820.2, 6)
     expect(result.bac).toBe(0.065)
-    expect(result.tier).toBe("wait")
-    expect(result.minutesToLimit).toBe(64)
+    // Under the UK's 0.08%.
+    expect(result.tier).toBe("mellow")
+    expect(result.minutesToLimit).toBe(0)
+    // Over the original's 0.05%.
+    const original = calculate({ ...me, elapsedHours: 1, elapsedMinutes: 30, drinks: [{ ...schooner, qty: 3 }] }, RUPISSED_LIMIT)
+    expect(original.tier).toBe("wait")
+    expect(original.minutesToLimit).toBe(64)
   })
 
   it("reports zero for no drinks, even with details missing", () => {
@@ -63,18 +69,28 @@ describe("calculate", () => {
 
 describe("tierFor", () => {
   it("uses the original thresholds, exclusive at each edge", () => {
-    expect(tierFor(0)).toBe("sober")
-    expect(tierFor(0.005)).toBe("sober")
-    expect(tierFor(0.006)).toBe("mellow")
-    expect(tierFor(0.035)).toBe("mellow")
-    expect(tierFor(0.036)).toBe("lastCall")
-    expect(tierFor(0.05)).toBe("lastCall")
-    expect(tierFor(0.051)).toBe("wait")
-    expect(tierFor(0.071)).toBe("taxi")
+    expect(tierFor(0, RUPISSED_LIMIT)).toBe("sober")
+    expect(tierFor(0.005, RUPISSED_LIMIT)).toBe("sober")
+    expect(tierFor(0.006, RUPISSED_LIMIT)).toBe("mellow")
+    expect(tierFor(0.035, RUPISSED_LIMIT)).toBe("mellow")
+    expect(tierFor(0.036, RUPISSED_LIMIT)).toBe("lastCall")
+    expect(tierFor(0.05, RUPISSED_LIMIT)).toBe("lastCall")
+    expect(tierFor(0.051, RUPISSED_LIMIT)).toBe("wait")
+    expect(tierFor(0.071, RUPISSED_LIMIT)).toBe("taxi")
+    expect(tierFor(0.121, RUPISSED_LIMIT)).toBe("sloppy")
+    expect(tierFor(0.191, RUPISSED_LIMIT)).toBe("blurry")
+    expect(tierFor(0.261, RUPISSED_LIMIT)).toBe("stupor")
+    expect(tierFor(0.351, RUPISSED_LIMIT)).toBe("deadly")
+  })
+
+  it("moves the bands round the limit to the UK's 0.08%", () => {
+    expect(tierFor(0.065)).toBe("mellow")
+    expect(tierFor(0.066)).toBe("lastCall")
+    expect(tierFor(0.08)).toBe("lastCall")
+    expect(tierFor(0.081)).toBe("wait")
+    expect(tierFor(0.1)).toBe("wait")
+    expect(tierFor(0.101)).toBe("taxi")
     expect(tierFor(0.121)).toBe("sloppy")
-    expect(tierFor(0.191)).toBe("blurry")
-    expect(tierFor(0.261)).toBe("stupor")
-    expect(tierFor(0.351)).toBe("deadly")
   })
 })
 

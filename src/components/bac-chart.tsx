@@ -77,7 +77,7 @@ export function BacChart({
     const xMax = Math.max(1, Math.max(elapsedHours, zeroAt) * 1.06)
     // Ticks fall on round numbers in the unit shown, so the scale is worked out in it.
     const per = reading(1, measure)
-    const yTop = Math.max(peak, 0.07) * per * 1.15
+    const yTop = Math.max(peak, DRIVING_LIMIT + 0.02) * per * 1.15
     const steps = measure === "breath" ? [10, 20, 50, 100, 200, 500] : [0.02, 0.05, 0.1, 0.2, 0.5, 1]
     const yStep = steps.find((s) => yTop / s <= 4) ?? steps[steps.length - 1]
     const ticks = Math.ceil(yTop / yStep - 1e-9)

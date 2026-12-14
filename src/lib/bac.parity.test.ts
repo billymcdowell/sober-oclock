@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import reference from "./__fixtures__/rupissed-reference.json"
-import { calculate, type Tier } from "./bac"
+import { calculate, RUPISSED_LIMIT, type Tier } from "./bac"
 
 // The status line the original shows for each tier.
 const ORIGINAL_STATUS: Record<Tier, string> = {
@@ -56,7 +56,7 @@ describe("parity with rupissed.com", () => {
     const result = calculate({
       ...input,
       drinks: input.drinks.map((d) => ({ qty: d.qty, volumeMl: Number(d.volume), abv: Number(d.abv) })),
-    })
+    }, RUPISSED_LIMIT)
 
     expect(`${result.ingestedMl} ml`).toBe(output.ingested)
     expect(result.ingestedMl > 0 ? `(= ${result.standardDrinks} Standard Drinks)` : "").toBe(

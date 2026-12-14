@@ -28,11 +28,11 @@ export const TIERS: Record<Tier, TierCopy> = {
   lastCall: {
     label: "Last call",
     title: "Last call, driver",
-    line: "Under 0.05% but close. If you're driving, switch to water now.",
+    line: "Under 0.08% but close. If you're driving, switch to water now.",
     color: "var(--tier-lastCall)",
   },
   wait: {
-    label: "Over 0.05%",
+    label: "Over 0.08%",
     title: "Hold your horses",
     line: "You're over the limit. Give it time before you get behind the wheel.",
     color: "var(--tier-wait)",
