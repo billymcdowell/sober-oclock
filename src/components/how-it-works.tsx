@@ -41,33 +41,15 @@ export function InfoBody({ topic }: { topic: InfoTopic }) {
           <Step n={5} title="Work out your BAC">
             <Formula>BAC % = 100 × (alcohol left × 0.79) ÷ (body water ÷ 0.8157)</Formula>
             Blood is 81.57% water. The result is rounded to three decimals.
+            <span className="mt-1.5 block">
+              Set to breath, it's shown in µg per 100 mL of breath, at the 2,300 to 1 ratio UK law uses, so 0.05% is
+              22 µg.
+            </span>
           </Step>
           <Step n={6} title="Count down to 0.05%">
             The alcohol above 0.05%, burned at 10 mL an hour, rounded up to the next minute.
           </Step>
         </ol>
-      )
-    case "source":
-      return (
-        <div className="grid gap-3 text-lg text-muted-foreground">
-          <p>
-            This is a faithful copy of the calculator at{" "}
-            <a
-              className="text-primary underline underline-offset-4"
-              href="https://www.rupissed.com"
-              target="_blank"
-              rel="noreferrer"
-            >
-              rupissed.com
-            </a>
-            , down to its drink menu and rounding. It's tested against 4,000 results taken from that site, and every one
-            matches.
-          </p>
-          <p>
-            That includes one quirk: the original adds 2.097 L for women, where the Watson formula it's based on
-            subtracts it. Kept as is, so the numbers agree.
-          </p>
-        </div>
       )
     case "limits":
       return (

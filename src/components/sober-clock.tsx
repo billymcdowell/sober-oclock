@@ -36,6 +36,7 @@ export function SoberClock({
   bac,
   nowMinutesOfDay,
   minutesToLimit,
+  limitLabel,
   tipsy,
   className,
 }: {
@@ -43,6 +44,8 @@ export function SoberClock({
   nowMinutesOfDay: number
   /** Minutes until under the limit, or 0 when already under. */
   minutesToLimit: number
+  /** The limit as it's marked on the line, such as 0.05 or 22. */
+  limitLabel: string
   tipsy?: boolean
   className?: string
 }) {
@@ -131,7 +134,7 @@ export function SoberClock({
           </g>
         </g>
 
-        {/* The 0.05% line */}
+        {/* The limit line */}
         <line
           x1={C - limitHalf}
           x2={C + limitHalf}
@@ -188,7 +191,7 @@ export function SoberClock({
         )}
         style={{ top: `${(limitY / 200) * 100}%`, right: `${((C - limitHalf + 10) / 200) * 100}%` }}
       >
-        {DRIVING_LIMIT}
+        {limitLabel}
       </span>
     </div>
   )

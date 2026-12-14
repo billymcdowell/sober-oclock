@@ -5,13 +5,13 @@ import { ListGroup, ListRow } from "@/components/list"
 import { SoberClock } from "@/components/sober-clock"
 import { readAnswer, sentence, type AnswerProps } from "@/lib/answer"
 import { formatDuration, METABOLIC_REMOVAL_RATE_MLPH, type BacResult } from "@/lib/bac"
-import { formatNumber } from "@/lib/drinks"
+import { formatReading, limitNumber, limitText, readingName, unitFor, type Measure } from "@/lib/measure"
 import { formatClockAfter } from "@/lib/time"
 import { cn } from "@/lib/utils"
 
 /** The dial, the reading and when you can drive: the first thing on the Now screen. */
 export function Answer(props: AnswerProps & { children?: React.ReactNode }) {
-  const { result, nowMinutesOfDay, children } = props
+  const { result, nowMinutesOfDay, measure, children } = props
   const { bac, tier } = result
   const { showNumbers, copy, severe, wait, waitLine, headline, detail } = readAnswer(props)
 
@@ -42,14 +42,19 @@ export function Answer(props: AnswerProps & { children?: React.ReactNode }) {
           bac={showNumbers ? bac! : 0}
           nowMinutesOfDay={nowMinutesOfDay}
           minutesToLimit={wait}
+          limitLabel={limitNumber(measure)}
           tipsy={showNumbers && (tier === "sloppy" || tier === "blurry" || severe)}
           className="size-[min(62vw,16rem)]"
         />
         <div className="grid justify-items-center gap-1.5">
-          <span className="text-muted-foreground">Blood alcohol</span>
+          <span className="text-muted-foreground">{readingName(measure)}</span>
           <span className="text-[clamp(2.75rem,14vw,4rem)] leading-none font-extrabold tracking-tight whitespace-nowrap tabular">
-            {showNumbers ? bac!.toFixed(3) : <span className="text-muted-foreground">0.000</span>}
-            <span className="ml-0.5 text-[0.5em] font-bold text-muted-foreground">%</span>
+            {showNumbers ? (
+              formatReading(bac!, measure)
+            ) : (
+              <span className="text-muted-foreground">{formatReading(0, measure)}</span>
+            )}
+            <span className="ml-0.5 text-[0.5em] font-bold text-muted-foreground">{unitFor(measure)}</span>
           </span>
           {showNumbers ? (
             <span className="mt-1.5 flex items-center gap-2 rounded-full bg-card py-1.5 pr-3.5 pl-3 font-semibold">
@@ -70,22 +75,7 @@ export function Answer(props: AnswerProps & { children?: React.ReactNode }) {
         <p className="text-lg text-balance text-muted-foreground">{detail}</p>
       </div>
 
-      {severe ? (
-        <p className="rounded-2xl bg-card px-5 py-4 text-lg text-pretty">{waitLine}</p>
-      ) : showNumbers ? (
-        <p className="rounded-2xl bg-card px-5 py-4 text-lg text-pretty">
-          <strong
-            className={cn(
-              "inline-block font-extrabold",
-              tier === "sloppy" && "-rotate-2",
-              tier === "blurry" && "[text-shadow:4px_1px_0_color-mix(in_oklch,var(--foreground)_35%,transparent)]",
-            )}
-          >
-            {sentence(copy.title)}
-          </strong>{" "}
-          {copy.line}
-        </p>
-      ) : null}
+      {severe ? <p className="rounded-2xl bg-card px-5 py-4 text-lg text-pretty">{waitLine}</p> : null}
 
       {children}
     </section>
@@ -100,6 +90,7 @@ export function NightStats({
   bodyWaterMl,
   elapsedHours,
   startMinutesOfDay,
+  measure,
   wide = false,
 }: {
   result: BacResult
@@ -109,6 +100,7 @@ export function NightStats({
   bodyWaterMl: number
   elapsedHours: number
   startMinutesOfDay: number
+  measure: Measure
   /** The desktop layout: the numbers as a row of tiles over a taller chart. */
   wide?: boolean
 }) {
@@ -116,13 +108,7 @@ export function NightStats({
   const minutesToZero = remainingMl ? Math.ceil((remainingMl * 60) / METABOLIC_REMOVAL_RATE_MLPH) : 0
   const stats = [
     {
-      title: "Alcohol drunk",
-      detail: `${formatNumber(result.standardDrinks)} standard drinks`,
-      value: `${formatNumber(result.ingestedMl)} mL`,
-    },
-    { title: "Still in you", detail: "Burns off at 10 mL an hour", value: `${formatNumber(remainingMl!)} mL` },
-    {
-      title: "Under 0.05%",
+      title: `Under ${limitText(measure)}`,
       detail: minutesToLimit! > 0 ? `Around ${formatClockAfter(nowMinutesOfDay, minutesToLimit!)}` : "Already",
       value: minutesToLimit! > 0 ? formatDuration(minutesToLimit!) : "Now",
     },
@@ -136,8 +122,7 @@ export function NightStats({
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
       {wide ? (
         <section aria-label="In numbers" className="@container">
-          {/* Two by two in a narrow window, one row of four once each tile has room. */}
-          <dl className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+                    <dl className="grid grid-cols-2 gap-3">
             {stats.map((stat) => (
               <div key={stat.title} className="flex min-w-0 flex-col gap-1 rounded-2xl bg-card px-5 py-4">
                 <dt className="font-semibold text-muted-foreground">{stat.title}</dt>
@@ -161,6 +146,7 @@ export function NightStats({
           elapsedHours={elapsedHours}
           minutesToLimit={minutesToLimit!}
           startMinutesOfDay={startMinutesOfDay}
+          measure={measure}
           height={wide ? 300 : undefined}
         />
       </div>

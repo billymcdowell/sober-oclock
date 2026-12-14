@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import { bacAtHours, calcAlcoholRemainingFromBac, calcBac, DRIVING_LIMIT, METABOLIC_REMOVAL_RATE_MLPH } from "@/lib/bac"
+import { limitNumber, limitText, reading, withUnit, type Measure } from "@/lib/measure"
 import { formatClockAfter, formatTick } from "@/lib/time"
 
 /** The default height, for a phone. */
@@ -48,6 +49,7 @@ export function BacChart({
   elapsedHours,
   minutesToLimit,
   startMinutesOfDay,
+  measure,
   height = HEIGHT,
 }: {
   /** Unrounded alcohol drunk, in mL. */
@@ -56,6 +58,7 @@ export function BacChart({
   elapsedHours: number
   minutesToLimit: number
   startMinutesOfDay: number
+  measure: Measure
   /** In px. */
   height?: number
 }) {
@@ -72,19 +75,27 @@ export function BacChart({
         ? (ingestedMl - calcAlcoholRemainingFromBac(DRIVING_LIMIT, bodyWaterMl)) / METABOLIC_REMOVAL_RATE_MLPH
         : null
     const xMax = Math.max(1, Math.max(elapsedHours, zeroAt) * 1.06)
-    const yTop = Math.max(peak, 0.07) * 1.15
-    const yStep = [0.02, 0.05, 0.1, 0.2, 0.5, 1].find((s) => yTop / s <= 4) ?? 1
-    const yMax = Math.ceil(yTop / yStep) * yStep
-    return { peak, zeroAt, nowBac, limitFuture, limitPast, xMax, yMax, yStep }
-  }, [ingestedMl, bodyWaterMl, elapsedHours, minutesToLimit])
+    // Ticks fall on round numbers in the unit shown, so the scale is worked out in it.
+    const per = reading(1, measure)
+    const yTop = Math.max(peak, 0.07) * per * 1.15
+    const steps = measure === "breath" ? [10, 20, 50, 100, 200, 500] : [0.02, 0.05, 0.1, 0.2, 0.5, 1]
+    const yStep = steps.find((s) => yTop / s <= 4) ?? steps[steps.length - 1]
+    const ticks = Math.ceil(yTop / yStep - 1e-9)
+    return { peak, zeroAt, nowBac, limitFuture, limitPast, xMax, yMax: (ticks * yStep) / per, yStep, ticks, per }
+  }, [ingestedMl, bodyWaterMl, elapsedHours, minutesToLimit, measure])
 
   const innerW = Math.max(0, width - M.left - M.right)
   const innerH = height - M.top - M.bottom
   const x = (h: number) => M.left + (h / model.xMax) * innerW
   const y = (bac: number) => M.top + innerH - (bac / model.yMax) * innerH
 
-  const yTicks: number[] = []
-  for (let v = 0; v <= model.yMax + 1e-9; v += model.yStep) yTicks.push(Math.round(v * 1000) / 1000)
+  // Each tick as [its BAC, its label].
+  const yTicks = Array.from({ length: model.ticks + 1 }, (_, i) => {
+    const shown = i * model.yStep
+    const label = shown === 0 ? "0" : measure === "breath" ? String(shown) : shown.toFixed(2).replace(/^0/, "")
+    return [shown / model.per, label] as const
+  })
+  const limit = limitNumber(measure)
 
   const hourStep = [1, 2, 3, 4, 6, 12, 24].find((s) => (innerW / model.xMax) * s >= 76) ?? 24
   // Ticks on the hour, in clock time.
@@ -109,18 +120,18 @@ export function BacChart({
   const limitDot = model.limitFuture ?? model.limitPast
   // The "Now" label sits above and right of its dot; move the limit label left if they'd touch.
   const limitLabelLeft =
-    x(elapsedHours) + 10 + textWidth("Now") > width - M.right - textWidth("0.05 limit") &&
+    x(elapsedHours) + 10 + textWidth("Now") > width - M.right - textWidth(`${limit} limit`) &&
     Math.abs(y(model.nowBac) - y(DRIVING_LIMIT)) < FONT * 1.6
   const limitLabel =
     model.limitFuture !== null
       ? `Drive from ${timeAt(model.limitFuture)}`
       : model.limitPast !== null
-        ? `Under 0.05 at ${timeAt(model.limitPast)}`
+        ? `Under ${limit} at ${timeAt(model.limitPast)}`
         : null
 
   const summary = [
-    `Starts at ${model.peak.toFixed(3)}% at ${timeAt(0)}.`,
-    `Now ${model.nowBac.toFixed(3)}%.`,
+    `Starts at ${withUnit(model.peak, measure)} at ${timeAt(0)}.`,
+    `Now ${withUnit(model.nowBac, measure)}.`,
     limitLabel ? `${limitLabel}.` : "",
     `Back to zero at ${timeAt(model.zeroAt)}.`,
   ].join(" ")
@@ -130,7 +141,7 @@ export function BacChart({
       <figcaption className="grid">
         <span className="text-xl font-extrabold tracking-tight">Your night, plotted</span>
         <span className="text-muted-foreground">
-          BAC %, from your first drink. <span className="pointer-fine:hidden">Tap or drag to read it.</span>
+          {measure === "breath" ? "Breath alcohol, µg per 100 mL" : "BAC %"}, from your first drink. <span className="pointer-fine:hidden">Tap or drag to read it.</span>
           <span className="hidden pointer-fine:inline">Point at it to read it.</span>
         </span>
       </figcaption>
@@ -139,7 +150,7 @@ export function BacChart({
         className="relative min-w-0 overflow-hidden rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         tabIndex={0}
         role="group"
-        aria-label={`BAC chart. ${summary} Use the left and right arrow keys to read values.`}
+        aria-label={`${measure === "breath" ? "Breath alcohol" : "BAC"} chart. ${summary} Use the left and right arrow keys to read values.`}
         onPointerDown={(event) => {
           const rect = event.currentTarget.getBoundingClientRect()
           setHoverHours(snap(((event.clientX - rect.left - M.left) / innerW) * model.xMax))
@@ -169,8 +180,8 @@ export function BacChart({
                 <stop offset="1" stopColor="var(--beer)" stopOpacity="0.02" />
               </linearGradient>
             </defs>
-            {yTicks.map((v) => (
-              <g key={v}>
+            {yTicks.map(([v, label]) => (
+              <g key={label}>
                 <line x1={M.left} x2={width - M.right} y1={y(v)} y2={y(v)} stroke="var(--border)" strokeWidth="1" />
                 <text
                   x={M.left - 8}
@@ -180,7 +191,7 @@ export function BacChart({
                   fill="var(--muted-foreground)"
                   className="tabular"
                 >
-                  {v === 0 ? "0" : v.toFixed(2).replace(/^0/, "")}
+                  {label}
                 </text>
               </g>
             ))}
@@ -225,7 +236,7 @@ export function BacChart({
               fill="var(--foreground)"
               {...HALO}
             >
-              0.05 limit
+              {limit} limit
             </text>
 
             <path d={area} fill="url(#bac-area)" />
@@ -326,7 +337,7 @@ export function BacChart({
             style={{ left: Math.min(Math.max(x(hover.h) - 68, 0), Math.max(0, width - 136)), width: 136 }}
             aria-live="polite"
           >
-            <div className="text-lg leading-tight font-extrabold tabular">{hover.bac.toFixed(3)}%</div>
+            <div className="text-lg leading-tight font-extrabold tabular">{withUnit(hover.bac, measure)}</div>
             <div className="text-muted-foreground">{timeAt(hover.h)}</div>
           </div>
         ) : null}
@@ -334,12 +345,11 @@ export function BacChart({
       {model.limitPast !== null ? (
         <p className="flex items-center gap-2.5">
           <span className="size-3 shrink-0 rounded-full bg-[var(--tier-sober)]" aria-hidden="true" />
-          You dropped under 0.05% at {timeAt(model.limitPast)}.
+          You dropped under {limitText(measure)} at {timeAt(model.limitPast)}.
         </p>
       ) : null}
       <p className="text-muted-foreground text-pretty">
-        Like the original calculator, this counts every drink from your first one, so the line only falls. Real BAC
-        rises for 30 to 90 minutes after each drink.
+        Counts every drink from your first, so the line only falls.
       </p>
     </figure>
   )

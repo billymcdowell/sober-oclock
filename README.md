@@ -25,6 +25,10 @@ and good to drive. Built with React, Vite, Tailwind CSS and shadcn/ui.
   hours and minutes.
 - See your BAC, a countdown to 0.05% with the clock time you get there, when
   you're back to zero, and a chart of the night.
+- Show it all in breath instead of blood, under Settings on the You screen.
+  Breath is in µg per 100 mL, at the 2,300 to 1 ratio UK law uses, so the
+  0.05% limit reads as 22 µg (`src/lib/measure.ts`). The engine still works in
+  BAC, so parity with rupissed.com is untouched.
 - Install it to your home screen and it works like an app: four screens you
   swipe between or pick from the tab bar, and sheets that slide up when you
   tap a drink, the time or your details. The back button closes a sheet.

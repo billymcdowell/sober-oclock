@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
   Beer,
-  BookOpen,
   Calculator,
   ChartLine,
   CircleAlert,
@@ -23,6 +22,7 @@ import { ListGroup, ListRow, Panel, Parts } from "@/components/list"
 import { LogoMark } from "@/components/logo"
 import { ProfileForm } from "@/components/profile-form"
 import { TimeForm } from "@/components/time-form"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent } from "@/components/ui/sheet"
 import { Toaster } from "@/components/ui/sonner"
@@ -34,7 +34,6 @@ import {
   alcoholMlInDrinks,
   bodyWaterFor,
   calculate,
-  DRIVING_LIMIT,
   elapsedBetween,
   elapsedTimeHours,
   formatDuration,
@@ -43,6 +42,7 @@ import {
 import { readAnswer } from "@/lib/answer"
 import { drinkDetails, drinkTitle, formatNumber, standardDrinks, withDrink, type LoggedDrink } from "@/lib/drinks"
 import { INFO, type InfoTopic } from "@/lib/info"
+import { DEFAULT_SETTINGS, limitText, withUnit, type Measure, type Settings } from "@/lib/measure"
 import {
   DEFAULT_PROFILE,
   isComplete,
@@ -55,7 +55,6 @@ import {
   type Session,
 } from "@/lib/state"
 import { formatClockAfter, minutesOfDay, parseClock, toClock } from "@/lib/time"
-import { TIERS } from "@/lib/tiers"
 
 const DEFAULT_TITLE = document.title
 const TAB_BAR_TOAST_OFFSET = { bottom: "calc(6rem + env(safe-area-inset-bottom))" }
@@ -69,7 +68,7 @@ const CHEERS = [
   "Your liver has been informed.",
 ]
 
-const INFO_ICONS = { steps: Calculator, source: BookOpen, limits: CircleAlert }
+const INFO_ICONS = { steps: Calculator, limits: CircleAlert }
 
 const newId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -84,6 +83,8 @@ export default function App() {
   const [session, setSession] = usePersistentState<Session & { startTouched?: boolean }>("sober-oclock:session", () =>
     newSession(),
   )
+  const [settings, setSettings] = usePersistentState<Settings>("sober-oclock:settings", DEFAULT_SETTINGS)
+  const measure = settings.measure
   const now = useNow()
   const shell = useRef<AppShellHandle>(null)
   const desktop = useDesktop()
@@ -132,15 +133,15 @@ export default function App() {
   const bodyWaterMl = bodyWaterFor(drinker)
   const hasDrinks = rawIngestedMl !== 0
   const profileReady = isComplete(profile)
-  const answer = { result, hasDrinks, profileReady, nowMinutesOfDay: referenceNow }
+  const answer = { result, hasDrinks, profileReady, nowMinutesOfDay: referenceNow, measure }
   const { showNumbers, copy } = readAnswer(answer)
   const totalQty = session.drinks.reduce((sum, d) => sum + d.qty, 0)
 
   // The answer in the tab title, so it shows in the app switcher too.
   const resultTitle =
     showNumbers && result.tier !== null
-      ? `${result.bac!.toFixed(3)}% · ${
-          result.minutesToLimit! > 0 ? `Drive in ${formatDuration(result.minutesToLimit!)}` : TIERS[result.tier].label
+      ? `${withUnit(result.bac!, measure)} · ${
+          result.minutesToLimit! > 0 ? `Drive in ${formatDuration(result.minutesToLimit!)}` : copy.label
         }`
       : null
   useEffect(() => {
@@ -183,7 +184,7 @@ export default function App() {
       drinks: [...(stale ? [] : session.drinks), extra],
     })
     if (after.minutesToLimit === null) return null
-    if (after.minutesToLimit === 0) return `You'd stay under ${DRIVING_LIMIT}%`
+    if (after.minutesToLimit === 0) return `You'd stay under ${limitText(measure)}`
     return `Drive from around ${formatClockAfter(stale ? realNow : referenceNow, after.minutesToLimit)}`
   }
 
@@ -330,7 +331,7 @@ export default function App() {
   // Night
   const nightSubtitle = showNumbers
     ? `From your first drink at ${formatClockAfter(startOfNight, 0)}, down to zero`
-    : "Your BAC over the night, once there's something to plot"
+    : `Your ${measure === "breath" ? "breath alcohol" : "BAC"} over the night, once there's something to plot`
   const nightStats = (wide: boolean) =>
     showNumbers && bodyWaterMl !== null ? (
       <NightStats
@@ -340,6 +341,7 @@ export default function App() {
         bodyWaterMl={bodyWaterMl}
         elapsedHours={elapsedHours}
         startMinutesOfDay={startOfNight}
+        measure={measure}
         wide={wide}
       />
     ) : null
@@ -353,6 +355,35 @@ export default function App() {
         detail={profileReady ? <Parts parts={profileSummary(profile)} /> : "Needed to work out your BAC"}
         onClick={() => setProfileOpen(true)}
       />
+    </ListGroup>
+  )
+  const settingsGroup = (
+    <ListGroup title="Settings">
+      <li className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3">
+        <span className="min-w-0">
+          <span id="measure-label" className="block font-semibold">
+            Measure in
+          </span>
+          <span className="block text-muted-foreground text-pretty">
+            {measure === "breath" ? "µg per 100 mL of breath, like a breathalyser" : "% of blood, like a blood test"}
+          </span>
+        </span>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          spacing={0}
+          value={measure}
+          onValueChange={(value) => value && setSettings({ ...settings, measure: value as Measure })}
+          aria-labelledby="measure-label"
+        >
+          <ToggleGroupItem value="blood" className="h-11 px-4">
+            Blood
+          </ToggleGroupItem>
+          <ToggleGroupItem value="breath" className="h-11 px-4">
+            Breath
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </li>
     </ListGroup>
   )
   const infoGroup = (
@@ -371,7 +402,7 @@ export default function App() {
       })}
     </ListGroup>
   )
-  const youSubtitle = "Your details stay on this device. Nothing is sent anywhere."
+  const youSubtitle = "Saved on this device only."
   const disclaimer = (
     <p className="px-1 text-muted-foreground text-pretty">
       <strong className="font-extrabold text-foreground">An estimate, not a permission slip.</strong> Bodies vary, and
@@ -415,6 +446,7 @@ export default function App() {
         <Columns>
           <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-8">
             {detailsGroup}
+            {settingsGroup}
             {disclaimer}
           </div>
           {infoGroup}
@@ -495,6 +527,7 @@ export default function App() {
               <ScreenHeader id="you-title" title="You" subtitle={youSubtitle} />
               <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
                 {detailsGroup}
+                {settingsGroup}
                 {infoGroup}
                 {disclaimer}
               </div>
