@@ -53,8 +53,9 @@ export function AddDrinkForm({
   forecast: (drink: DrinkAmount) => string | null
 }) {
   const [tab, setTab] = useState("menu")
+  // Laid out by its own width: it sits in a sheet on a phone and in a column on the desktop layout.
   return (
-    <Tabs value={tab} onValueChange={setTab} className="min-w-0 gap-5">
+    <Tabs value={tab} onValueChange={setTab} className="@container min-w-0 gap-5">
       <SegmentedTabsList
         value={tab}
         items={[
@@ -125,7 +126,7 @@ function MenuForm({ onAdd, forecast }: FormProps) {
         value={typeId}
         onValueChange={(id) => id && chooseType(id as DrinkTypeId)}
         aria-label="Drink type"
-        className="grid w-full grid-cols-2 min-[360px]:grid-cols-4"
+        className="grid w-full grid-cols-2 @xs:grid-cols-4"
       >
         {DRINK_TYPES.map((t) => (
           <ToggleGroupItem
@@ -139,7 +140,7 @@ function MenuForm({ onAdd, forecast }: FormProps) {
         ))}
       </ToggleGroup>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @md:gap-3">
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
           <Label htmlFor="strength">{typeId === "beer" ? "Which beer?" : "Strength"}</Label>
           {typeId === "beer" ? (
@@ -229,7 +230,7 @@ function CustomForm({ onAdd, forecast }: FormProps) {
           className="h-12"
         />
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] @md:gap-3">
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2">
           <NumberField
             id="custom-abv"

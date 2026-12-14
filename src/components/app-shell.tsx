@@ -215,24 +215,34 @@ function Tab({ screen, on, onClick }: { screen: Screen; on: boolean; onClick: ()
   )
 }
 
-/** A screen's large title, with an optional line under it and a control beside it. */
+/**
+ * A screen's large title, with an optional line under it and a control beside
+ * it. Level 2 is for a section of the desktop layout, under the app's name.
+ */
 export function ScreenHeader({
   id,
   title,
   subtitle,
   action,
+  level = 1,
 }: {
   id: string
   title: React.ReactNode
   subtitle?: React.ReactNode
   action?: React.ReactNode
+  level?: 1 | 2
 }) {
+  const Heading = level === 1 ? "h1" : "h2"
   return (
     <header className="mb-7 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
       <div className="min-w-0">
-        <h1 id={id} className="text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.02em]">
+        <Heading
+          id={id}
+          // The size goes first: cn drops a line height that comes before a font size.
+          className={cn(level === 1 ? "text-[2.25rem]" : "text-[2rem]", "leading-[1.1] font-extrabold tracking-[-0.02em]")}
+        >
           {title}
-        </h1>
+        </Heading>
         {subtitle ? <p className="mt-1 text-muted-foreground text-pretty tabular">{subtitle}</p> : null}
       </div>
       {action}

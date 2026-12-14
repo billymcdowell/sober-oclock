@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { bacAtHours, calcAlcoholRemainingFromBac, calcBac, DRIVING_LIMIT, METABOLIC_REMOVAL_RATE_MLPH } from "@/lib/bac"
 import { formatClockAfter, formatTick } from "@/lib/time"
 
+/** The default height, for a phone. */
 const HEIGHT = 230
 const M = { top: 26, right: 8, bottom: 32, left: 44 }
 /** Chart text is never under 16px. */
@@ -47,6 +48,7 @@ export function BacChart({
   elapsedHours,
   minutesToLimit,
   startMinutesOfDay,
+  height = HEIGHT,
 }: {
   /** Unrounded alcohol drunk, in mL. */
   ingestedMl: number
@@ -54,6 +56,8 @@ export function BacChart({
   elapsedHours: number
   minutesToLimit: number
   startMinutesOfDay: number
+  /** In px. */
+  height?: number
 }) {
   const [ref, width] = useWidth<HTMLDivElement>()
   const [hoverHours, setHoverHours] = useState<number | null>(null)
@@ -75,7 +79,7 @@ export function BacChart({
   }, [ingestedMl, bodyWaterMl, elapsedHours, minutesToLimit])
 
   const innerW = Math.max(0, width - M.left - M.right)
-  const innerH = HEIGHT - M.top - M.bottom
+  const innerH = height - M.top - M.bottom
   const x = (h: number) => M.left + (h / model.xMax) * innerW
   const y = (bac: number) => M.top + innerH - (bac / model.yMax) * innerH
 
@@ -125,7 +129,10 @@ export function BacChart({
     <figure className="grid min-w-0 gap-2">
       <figcaption className="grid">
         <span className="text-xl font-extrabold tracking-tight">Your night, plotted</span>
-        <span className="text-muted-foreground">BAC %, from your first drink. Tap or drag to read it.</span>
+        <span className="text-muted-foreground">
+          BAC %, from your first drink. <span className="pointer-fine:hidden">Tap or drag to read it.</span>
+          <span className="hidden pointer-fine:inline">Point at it to read it.</span>
+        </span>
       </figcaption>
       <div
         ref={ref}
@@ -155,7 +162,7 @@ export function BacChart({
         }}
       >
         {width > 0 ? (
-          <svg width={width} height={HEIGHT} className="block max-w-full touch-pan-y select-none" aria-hidden="true">
+          <svg width={width} height={height} className="block max-w-full touch-pan-y select-none" aria-hidden="true">
             <defs>
               <linearGradient id="bac-area" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stopColor="var(--beer)" stopOpacity="0.22" />
@@ -181,7 +188,7 @@ export function BacChart({
               <text
                 key={h}
                 x={x(h)}
-                y={HEIGHT - 6}
+                y={height - 6}
                 textAnchor={x(h) > width - M.right - 24 ? "end" : x(h) < M.left + 24 ? "start" : "middle"}
                 fontSize={FONT}
                 fill="var(--muted-foreground)"
@@ -311,7 +318,7 @@ export function BacChart({
             ) : null}
           </svg>
         ) : (
-          <div style={{ height: HEIGHT }} />
+          <div style={{ height }} />
         )}
         {hover ? (
           <div

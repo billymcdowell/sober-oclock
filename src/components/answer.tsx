@@ -100,6 +100,7 @@ export function NightStats({
   bodyWaterMl,
   elapsedHours,
   startMinutesOfDay,
+  wide = false,
 }: {
   result: BacResult
   nowMinutesOfDay: number
@@ -108,36 +109,59 @@ export function NightStats({
   bodyWaterMl: number
   elapsedHours: number
   startMinutesOfDay: number
+  /** The desktop layout: the numbers as a row of tiles over a taller chart. */
+  wide?: boolean
 }) {
   const { remainingMl, minutesToLimit } = result
   const minutesToZero = remainingMl ? Math.ceil((remainingMl * 60) / METABOLIC_REMOVAL_RATE_MLPH) : 0
+  const stats = [
+    {
+      title: "Alcohol drunk",
+      detail: `${formatNumber(result.standardDrinks)} standard drinks`,
+      value: `${formatNumber(result.ingestedMl)} mL`,
+    },
+    { title: "Still in you", detail: "Burns off at 10 mL an hour", value: `${formatNumber(remainingMl!)} mL` },
+    {
+      title: "Under 0.05%",
+      detail: minutesToLimit! > 0 ? `Around ${formatClockAfter(nowMinutesOfDay, minutesToLimit!)}` : "Already",
+      value: minutesToLimit! > 0 ? formatDuration(minutesToLimit!) : "Now",
+    },
+    {
+      title: "Back to zero",
+      detail: minutesToZero > 0 ? `Around ${formatClockAfter(nowMinutesOfDay, minutesToZero)}` : "For zero-limit drivers",
+      value: minutesToZero > 0 ? formatDuration(minutesToZero) : "Now",
+    },
+  ]
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
-      <ListGroup title="In numbers">
-        <ListRow
-          title="Alcohol drunk"
-          detail={`${formatNumber(result.standardDrinks)} standard drinks`}
-          value={`${formatNumber(result.ingestedMl)} mL`}
-        />
-        <ListRow title="Still in you" detail="Burns off at 10 mL an hour" value={`${formatNumber(remainingMl!)} mL`} />
-        <ListRow
-          title="Under 0.05%"
-          detail={minutesToLimit! > 0 ? `Around ${formatClockAfter(nowMinutesOfDay, minutesToLimit!)}` : "Already"}
-          value={minutesToLimit! > 0 ? formatDuration(minutesToLimit!) : "Now"}
-        />
-        <ListRow
-          title="Back to zero"
-          detail={minutesToZero > 0 ? `Around ${formatClockAfter(nowMinutesOfDay, minutesToZero)}` : "For zero-limit drivers"}
-          value={minutesToZero > 0 ? formatDuration(minutesToZero) : "Now"}
-        />
-      </ListGroup>
-      <div className="rounded-[1.75rem] bg-card px-4 py-5 min-[360px]:px-5">
+      {wide ? (
+        <section aria-label="In numbers" className="@container">
+          {/* Two by two in a narrow window, one row of four once each tile has room. */}
+          <dl className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+            {stats.map((stat) => (
+              <div key={stat.title} className="flex min-w-0 flex-col gap-1 rounded-2xl bg-card px-5 py-4">
+                <dt className="font-semibold text-muted-foreground">{stat.title}</dt>
+                <dd className="text-[1.75rem] leading-tight font-extrabold tracking-tight tabular">{stat.value}</dd>
+                <dd className="text-muted-foreground text-pretty tabular">{stat.detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : (
+        <ListGroup title="In numbers">
+          {stats.map((stat) => (
+            <ListRow key={stat.title} {...stat} />
+          ))}
+        </ListGroup>
+      )}
+      <div className={cn("rounded-[1.75rem] bg-card px-4 py-5 min-[360px]:px-5", wide && "px-6! py-6")}>
         <BacChart
           ingestedMl={rawIngestedMl}
           bodyWaterMl={bodyWaterMl}
           elapsedHours={elapsedHours}
           minutesToLimit={minutesToLimit!}
           startMinutesOfDay={startMinutesOfDay}
+          height={wide ? 300 : undefined}
         />
       </div>
     </div>

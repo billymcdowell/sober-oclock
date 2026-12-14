@@ -1,7 +1,41 @@
-import { Fragment } from "react"
+import { Fragment, use } from "react"
 import { ChevronRight } from "lucide-react"
 
+import { GroupHeading } from "@/components/group-heading"
 import { cn } from "@/lib/utils"
+
+/** A group's title, with an optional control beside it. */
+function GroupTitle({ title, action }: { title?: React.ReactNode; action?: React.ReactNode }) {
+  const level = use(GroupHeading)
+  if (!title && !action) return null
+  const style = "pb-0.5 font-semibold text-muted-foreground"
+  return (
+    <div className="flex min-h-11 items-end justify-between gap-3 px-1">
+      {!title ? <span /> : level === "h3" ? <h3 className={style}>{title}</h3> : <h2 className={style}>{title}</h2>}
+      {action}
+    </div>
+  )
+}
+
+/** A titled card holding anything, such as a form, lined up with the list groups beside it. */
+export function Panel({
+  title,
+  action,
+  children,
+  className,
+}: {
+  title?: React.ReactNode
+  action?: React.ReactNode
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <section className={cn("grid grid-cols-[minmax(0,1fr)] content-start gap-2", className)}>
+      <GroupTitle title={title} action={action} />
+      <div className="min-w-0 rounded-2xl bg-card px-5 py-5">{children}</div>
+    </section>
+  )
+}
 
 /** A titled group of rows on one rounded card, like a settings list. */
 export function ListGroup({
@@ -20,13 +54,8 @@ export function ListGroup({
   className?: string
 }) {
   return (
-    <section className={cn("grid grid-cols-[minmax(0,1fr)] gap-2", className)}>
-      {title || action ? (
-        <div className="flex min-h-11 items-end justify-between gap-3 px-1">
-          {title ? <h2 className="pb-0.5 font-semibold text-muted-foreground">{title}</h2> : <span />}
-          {action}
-        </div>
-      ) : null}
+    <section className={cn("grid grid-cols-[minmax(0,1fr)] content-start gap-2", className)}>
+      <GroupTitle title={title} action={action} />
       <ul className={cn("grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl", well ? "bg-well" : "bg-card")}>
         {children}
       </ul>

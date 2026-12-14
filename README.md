@@ -9,6 +9,8 @@ and good to drive. Built with React, Vite, Tailwind CSS and shadcn/ui.
 
 [Watch the one-minute demo](docs/demo.mp4)
 
+![Sober O'Clock on a desktop: the answer in a side panel, with the add form, the tab and the night beside it](docs/desktop.png)
+
 - Your age, sex, height and weight are saved in the browser, so you enter them
   once. Tonight's drinks and start time are saved too, so a refresh loses
   nothing.
@@ -26,6 +28,11 @@ and good to drive. Built with React, Vite, Tailwind CSS and shadcn/ui.
 - Install it to your home screen and it works like an app: four screens you
   swipe between or pick from the tab bar, and sheets that slide up when you
   tap a drink, the time or your details. The back button closes a sheet.
+- On a laptop or desktop it lays out for the bigger screen instead. The answer
+  stays in a panel on the left, and your drinks, the night and your details
+  sit beside it in one column, with the add form right on the page. There's no
+  tab bar, and sheets open as dialogs. A window at least 896 px wide and
+  512 px tall gets this layout, so a phone turned sideways keeps the phone one.
 - Built for phones first: every control is at least 44 px and no text is under
   16 px, down to a 320 px screen.
 
